@@ -3,19 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from osint_common.hmac import HMACSigner
-from osint_common.logging import configure_logging, get_logger
-from osint_common.telemetry import setup_telemetry
-
 from auth_service import exception_handlers
-from auth_service.clients.iam_client import IAMClient
 from auth_service.api import auth, health, internal, jwks, mfa, oauth, password_reset
+from auth_service.clients.iam_client import IAMClient
 from auth_service.config import Environment, get_settings
 from auth_service.db.session import SessionFactory
 from auth_service.domain.hibp_breach_checker import HIBPBreachChecker
@@ -27,6 +23,9 @@ from auth_service.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from osint_common.hmac import HMACSigner
+from osint_common.logging import configure_logging, get_logger
+from osint_common.telemetry import setup_telemetry
 
 logger = get_logger(__name__)
 
@@ -66,10 +65,8 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         publisher_task.cancel()
-        try:
+        with suppress(asyncio.CancelledError):
             await publisher_task
-        except asyncio.CancelledError:
-            pass
         await app.state.redis.aclose()
         logger.info("auth_service_stopped")
 

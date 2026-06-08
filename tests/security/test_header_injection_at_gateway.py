@@ -18,8 +18,7 @@ for p in (_ROOT / "libs" / "osint-common", _ROOT / "services" / "api-gateway"):
         sys.path.insert(0, str(p))
 
 import pytest
-
-from api_gateway.proxy import _is_forbidden_inbound  # noqa: PLC2701
+from api_gateway.proxy import _is_forbidden_inbound
 
 pytestmark = pytest.mark.security
 
@@ -37,7 +36,7 @@ pytestmark = pytest.mark.security
         "X-Session-Id",
         "X-Jti",
         "x-platform-admin",  # case-insensitive
-        "X-Forwarded-For",   # ALSO stripped — gateway sets its own from request.client
+        "X-Forwarded-For",  # ALSO stripped — gateway sets its own from request.client
     ],
 )
 def test_every_x_header_is_forbidden_inbound(header: str) -> None:

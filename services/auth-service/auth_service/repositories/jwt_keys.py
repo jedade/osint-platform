@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,7 +30,7 @@ class JWTKeyRepository:
 
     async def list_valid(self) -> list[JWTKey]:
         """All keys still usable for validation (active OR not yet expired)."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         stmt = select(JWTKey).where(JWTKey.expires_at > now)
         return list((await self._s.execute(stmt)).scalars().all())
 
@@ -43,5 +43,5 @@ class JWTKeyRepository:
         await self._s.execute(
             update(JWTKey)
             .where(JWTKey.is_active.is_(True), JWTKey.kid != except_kid)
-            .values(is_active=False, rotated_at=datetime.now(timezone.utc))
+            .values(is_active=False, rotated_at=datetime.now(UTC))
         )

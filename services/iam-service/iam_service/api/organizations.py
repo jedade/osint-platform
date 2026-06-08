@@ -7,12 +7,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
 
-from osint_common.authz import (
-    assert_org_member,
-    assert_permission,
-    assert_recent_full_auth,
-)
-
 from iam_service.deps import (
     AuthCtxDep,
     PolicyCompliantCtxDep,
@@ -25,6 +19,11 @@ from iam_service.dtos.organization import (
     OrganizationCreateRequest,
     OrganizationDTO,
     OrganizationUpdateRequest,
+)
+from osint_common.authz import (
+    assert_org_member,
+    assert_permission,
+    assert_recent_full_auth,
 )
 
 router = APIRouter(prefix="/orgs", tags=["Organizations"])

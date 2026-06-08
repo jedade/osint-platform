@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -79,7 +79,7 @@ class AuditLogRepository:
     ) -> AuditLog:
         metadata = metadata or {}
         previous = await self.latest_hash_for_org(organization_id)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         current = compute_current_hash(
             previous_hash=previous,
             organization_id=organization_id,
@@ -115,7 +115,12 @@ class AuditLogRepository:
         self, organization_id: UUID, *, limit: int = 50, offset: int = 0
     ) -> tuple[list[AuditLog], int]:
         from sqlalchemy import func
-        total_stmt = select(func.count()).select_from(AuditLog).where(AuditLog.organization_id == organization_id)
+
+        total_stmt = (
+            select(func.count())
+            .select_from(AuditLog)
+            .where(AuditLog.organization_id == organization_id)
+        )
         total = int((await self._s.execute(total_stmt)).scalar_one())
         stmt = (
             select(AuditLog)

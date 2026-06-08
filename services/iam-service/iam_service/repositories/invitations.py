@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -32,7 +32,7 @@ class InvitationRepository:
             role_id=role_id,
             invited_by_user_id=invited_by,
             token_hash=token_hash,
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=ttl_hours),
+            expires_at=datetime.now(UTC) + timedelta(hours=ttl_hours),
             status="pending",
         )
         self._s.add(row)
@@ -48,7 +48,9 @@ class InvitationRepository:
     async def get(self, invitation_id: UUID) -> Invitation | None:
         return await self._s.get(Invitation, invitation_id)
 
-    async def list_for_org(self, organization_id: UUID, *, status: str | None = None) -> list[Invitation]:
+    async def list_for_org(
+        self, organization_id: UUID, *, status: str | None = None
+    ) -> list[Invitation]:
         stmt = select(Invitation).where(Invitation.organization_id == organization_id)
         if status is not None:
             stmt = stmt.where(Invitation.status == status)
@@ -61,7 +63,7 @@ class InvitationRepository:
         Used at user-registration time to detect "this person is being onboarded
         via an invitation" and skip the personal-org creation accordingly.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         stmt = (
             select(Invitation)
             .where(
@@ -77,10 +79,10 @@ class InvitationRepository:
         row = await self.get(invitation_id)
         if row is not None:
             row.status = "accepted"
-            row.accepted_at = datetime.now(timezone.utc)
+            row.accepted_at = datetime.now(UTC)
 
     async def mark_revoked(self, invitation_id: UUID) -> None:
         row = await self.get(invitation_id)
         if row is not None:
             row.status = "revoked"
-            row.revoked_at = datetime.now(timezone.utc)
+            row.revoked_at = datetime.now(UTC)

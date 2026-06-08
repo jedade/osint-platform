@@ -45,7 +45,8 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from osint_orchestrator.db.base import Base
@@ -96,8 +97,8 @@ class Severity(StrEnum):
 
 
 class ConfidenceTier(StrEnum):
-    HIGH = "high"            # ≥2 sources agree
-    MEDIUM = "medium"        # 1 source
+    HIGH = "high"  # ≥2 sources agree
+    MEDIUM = "medium"  # 1 source
     CONFLICTING = "conflicting"  # ≥2 sources disagree
     LOW = "low"
 
@@ -119,7 +120,9 @@ class Family(Base):
     description: Mapped[str | None] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
     engines: Mapped[list[Engine]] = relationship(back_populates="family")
@@ -131,12 +134,16 @@ class Engine(Base):
     # Composite-aware: slug is "{family}.{engine}", unique globally.
     slug: Mapped[str] = mapped_column(String(96), primary_key=True)
     family_slug: Mapped[str] = mapped_column(
-        ForeignKey("families.slug", ondelete="RESTRICT"), nullable=False, index=True,
+        ForeignKey("families.slug", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     version: Mapped[str] = mapped_column(String(16), nullable=False, default="1.0")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=EngineStatus.STABLE.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=EngineStatus.STABLE.value
+    )
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     passive_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # JSONB blobs (not user-mutable — populated by seed from the SDK metadata)
@@ -145,7 +152,9 @@ class Engine(Base):
     target_types: Mapped[list[str]] = mapped_column(ARRAY(String(16)), nullable=False, default=list)
     rate_limit_per_tenant_per_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
     family: Mapped[Family] = relationship(back_populates="engines")
@@ -164,7 +173,9 @@ class Target(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(64)), nullable=False, default=list)
     created_by: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -181,23 +192,35 @@ class Scan(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     org_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
     target_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("targets.id", ondelete="CASCADE"), nullable=False,
+        PGUUID(as_uuid=True),
+        ForeignKey("targets.id", ondelete="CASCADE"),
+        nullable=False,
     )
-    profile: Mapped[str] = mapped_column(String(16), nullable=False, default=ScanProfile.STANDARD.value)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ScanStatus.QUEUED.value, index=True)
+    profile: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ScanProfile.STANDARD.value
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ScanStatus.QUEUED.value, index=True
+    )
     requested_engine_slugs: Mapped[list[str]] = mapped_column(
-        ARRAY(String(96)), nullable=False, default=list,
+        ARRAY(String(96)),
+        nullable=False,
+        default=list,
     )
     requested_by: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     requested_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error_summary: Mapped[str | None] = mapped_column(Text)
 
     runs: Mapped[list[ScanRun]] = relationship(back_populates="scan", cascade="all, delete-orphan")
-    findings: Mapped[list[Finding]] = relationship(back_populates="scan", cascade="all, delete-orphan")
+    findings: Mapped[list[Finding]] = relationship(
+        back_populates="scan", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("ix_scans_org_id_status_requested_at", "org_id", "status", "requested_at"),
@@ -209,12 +232,19 @@ class ScanRun(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     engine_slug: Mapped[str] = mapped_column(
-        String(96), ForeignKey("engines.slug", ondelete="RESTRICT"), nullable=False,
+        String(96),
+        ForeignKey("engines.slug", ondelete="RESTRICT"),
+        nullable=False,
     )
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ScanRunStatus.QUEUED.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ScanRunStatus.QUEUED.value
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duration_ms: Mapped[int | None] = mapped_column(Integer)
@@ -225,11 +255,11 @@ class ScanRun(Base):
     error_msg: Mapped[str | None] = mapped_column(Text)
 
     scan: Mapped[Scan] = relationship(back_populates="runs")
-    raw_blobs: Mapped[list[RawBlob]] = relationship(back_populates="scan_run", cascade="all, delete-orphan")
-
-    __table_args__ = (
-        Index("ix_scan_runs_scan_id_status", "scan_id", "status"),
+    raw_blobs: Mapped[list[RawBlob]] = relationship(
+        back_populates="scan_run", cascade="all, delete-orphan"
     )
+
+    __table_args__ = (Index("ix_scan_runs_scan_id_status", "scan_id", "status"),)
 
 
 class RawBlob(Base):
@@ -242,7 +272,10 @@ class RawBlob(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_run_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scan_runs.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scan_runs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     tool_slug: Mapped[str] = mapped_column(String(64), nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -260,7 +293,10 @@ class Finding(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     engine_slug: Mapped[str] = mapped_column(String(96), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False, default=Severity.INFO.value)
@@ -268,17 +304,24 @@ class Finding(Base):
     description_md: Mapped[str] = mapped_column(Text, nullable=False)
     confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
     confidence_tier: Mapped[str] = mapped_column(
-        String(16), nullable=False, default=ConfidenceTier.MEDIUM.value, index=True,
+        String(16),
+        nullable=False,
+        default=ConfidenceTier.MEDIUM.value,
+        index=True,
     )
     source_blob_ids: Mapped[list[UUID]] = mapped_column(
-        ARRAY(PGUUID(as_uuid=True)), nullable=False, default=list,
+        ARRAY(PGUUID(as_uuid=True)),
+        nullable=False,
+        default=list,
     )
     ai_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     user_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_verified_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     user_notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
     scan: Mapped[Scan] = relationship(back_populates="findings")
@@ -292,24 +335,33 @@ class AiAggregation(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     engine_slug: Mapped[str] = mapped_column(String(96), nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(32), nullable=False)
     provider: Mapped[str] = mapped_column(String(32), nullable=False)
     model: Mapped[str] = mapped_column(String(96), nullable=False)
     input_run_ids: Mapped[list[UUID]] = mapped_column(
-        ARRAY(PGUUID(as_uuid=True)), nullable=False, default=list,
+        ARRAY(PGUUID(as_uuid=True)),
+        nullable=False,
+        default=list,
     )
     output_finding_ids: Mapped[list[UUID]] = mapped_column(
-        ARRAY(PGUUID(as_uuid=True)), nullable=False, default=list,
+        ARRAY(PGUUID(as_uuid=True)),
+        nullable=False,
+        default=list,
     )
     summary_md: Mapped[str | None] = mapped_column(Text)
     confidence_breakdown_json: Mapped[dict | None] = mapped_column(JSONB)
     cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
 
@@ -318,18 +370,25 @@ class Recommendation(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     finding_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("findings.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("findings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     recommendation_md: Mapped[str] = mapped_column(Text, nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False, default=Severity.INFO.value)
-    effort: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")  # low|medium|high
+    effort: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="medium"
+    )  # low|medium|high
     # references_json: list of {title, url, publisher, framework}
     references_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     provider: Mapped[str | None] = mapped_column(String(32))
     model: Mapped[str | None] = mapped_column(String(96))
     prompt_version: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
 
@@ -338,9 +397,14 @@ class Report(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
-    format: Mapped[str] = mapped_column(String(16), nullable=False, default="narrative")  # narrative|exec|technical
+    format: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="narrative"
+    )  # narrative|exec|technical
     body_md: Mapped[str] = mapped_column(Text, nullable=False)
     exec_summary_md: Mapped[str | None] = mapped_column(Text)
     citations_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
@@ -348,7 +412,9 @@ class Report(Base):
     model: Mapped[str | None] = mapped_column(String(96))
     prompt_version: Mapped[str | None] = mapped_column(String(32))
     generated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
     regenerated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -361,12 +427,16 @@ class ScanScore(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"),
-        nullable=False, unique=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
     )
     org_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     target_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("targets.id", ondelete="CASCADE"), nullable=False,
+        PGUUID(as_uuid=True),
+        ForeignKey("targets.id", ondelete="CASCADE"),
+        nullable=False,
     )
     total: Mapped[int] = mapped_column(Integer, nullable=False)
     grade: Mapped[str] = mapped_column(String(2), nullable=False)
@@ -374,7 +444,9 @@ class ScanScore(Base):
     penalties_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     rubric_version: Mapped[str] = mapped_column(String(16), nullable=False, default="v1")
     computed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
     __table_args__ = (
@@ -391,7 +463,10 @@ class ChatMessage(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     scan_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), nullable=False, index=True,
+        PGUUID(as_uuid=True),
+        ForeignKey("scans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     # Denormalised tenant id for fast BOLA checks (no scans → org_id join).
     org_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False, index=True)
@@ -405,5 +480,7 @@ class ChatMessage(Base):
     prompt_version: Mapped[str | None] = mapped_column(String(32))
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )

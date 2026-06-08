@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import FastAPI, Request
@@ -28,7 +28,7 @@ def _envelope(
             "message": message,
             "details": details or {},
             "request_id": str(request_id),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "docs_url": f"https://docs.osint-platform.com/errors/{code}",
         }
     }
@@ -60,9 +60,7 @@ def register(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
+    async def validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
         # SECURITY: don't leak internal field paths in production
         details = {"errors": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()[:5]]}

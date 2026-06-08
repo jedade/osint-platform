@@ -18,20 +18,19 @@ Pass-through hop-by-hop headers are filtered (RFC 7230 §6.1).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC
 
 import httpx
 import structlog
 from fastapi import Request, Response
-from starlette.responses import StreamingResponse
-
-from osint_common.errors import AuthenticationError
 
 from api_gateway.auth_context import headers_from_claims
 from api_gateway.config import Settings
 from api_gateway.jti_blacklist import JTIBlacklist
 from api_gateway.jwks import JWKSValidator
 from api_gateway.rate_limiter import RateLimiter
-from api_gateway.routing import RouteRule, match
+from api_gateway.routing import match
+from osint_common.errors import AuthenticationError
 
 logger = structlog.get_logger(__name__)
 
@@ -51,6 +50,7 @@ _HOP_HEADERS = frozenset(
     }
 )
 
+
 # Client-supplied headers we MUST NOT forward.
 # All X-* trust headers + Authorization (gateway re-injects only what it built).
 def _is_forbidden_inbound(name: str) -> bool:
@@ -59,9 +59,8 @@ def _is_forbidden_inbound(name: str) -> bool:
         return True
     if lower == "authorization":
         return True
-    if lower.startswith("x-"):
-        return True  # nuke everything; we inject our own X-* set explicitly
-    return False
+    # nuke every x-* header; we inject our own X-* set explicitly
+    return lower.startswith("x-")
 
 
 def _is_forbidden_outbound(name: str) -> bool:
@@ -110,10 +109,13 @@ class GatewayProxy:
             )
             try:
                 await self.rate_limiter.check_and_increment(
-                    key=f"user:{sub}", limit=limit, window_seconds=3600,
+                    key=f"user:{sub}",
+                    limit=limit,
+                    window_seconds=3600,
                 )
-            except Exception as e:  # noqa: BLE001 — surfacing rate limit
+            except Exception as e:
                 from osint_common.errors import RateLimitError
+
                 if isinstance(e, RateLimitError):
                     headers = {}
                     if e.retry_after_seconds:
@@ -132,8 +134,9 @@ class GatewayProxy:
                     limit=self.settings.RATE_LIMIT_UNAUTH_PER_IP_PER_MIN,
                     window_seconds=60,
                 )
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 from osint_common.errors import RateLimitError
+
                 if isinstance(e, RateLimitError):
                     headers = {}
                     if e.retry_after_seconds:
@@ -146,6 +149,7 @@ class GatewayProxy:
         out_headers["X-Forwarded-For"] = forwarded_for
         if "x-request-id" not in {k.lower() for k in out_headers}:
             import uuid
+
             out_headers["X-Request-ID"] = str(uuid.uuid4())
 
         # 5. Forward
@@ -172,8 +176,7 @@ class GatewayProxy:
 
         # 6. Filter response headers, return
         response_headers = {
-            k: v for k, v in upstream_response.headers.items()
-            if not _is_forbidden_outbound(k)
+            k: v for k, v in upstream_response.headers.items() if not _is_forbidden_outbound(k)
         }
         return Response(
             content=upstream_response.content,
@@ -205,10 +208,13 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "0.0.0.0"
 
 
-def _error(status: int, code: str, message: str, *, headers: dict[str, str] | None = None) -> Response:
+def _error(
+    status: int, code: str, message: str, *, headers: dict[str, str] | None = None
+) -> Response:
     import json
     import uuid
-    from datetime import datetime, timezone
+    from datetime import datetime
+
     body = json.dumps(
         {
             "error": {
@@ -216,7 +222,7 @@ def _error(status: int, code: str, message: str, *, headers: dict[str, str] | No
                 "message": message,
                 "details": {},
                 "request_id": str(uuid.uuid4()),
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "docs_url": f"https://docs.osint-platform.com/errors/{code}",
             }
         },

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
-
 from auth_service.dtos.login import LoginRequest
 from auth_service.dtos.register import RegisterRequest
+from pydantic import ValidationError
 
 
 def test_register_rejects_unknown_fields() -> None:
@@ -28,4 +27,4 @@ def test_register_rejects_short_password() -> None:
 
 def test_login_rejects_unknown_fields() -> None:
     with pytest.raises(ValidationError):
-        LoginRequest(email="a@b.com", password="x" * 12, role="owner")  # noqa
+        LoginRequest(email="a@b.com", password="x" * 12, role="owner")

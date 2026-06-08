@@ -38,6 +38,7 @@ class ToolMetaDTO(BaseModel):
 class EngineDTO(BaseModel):
     """Catalog metadata. Output schema is exposed as a serialised JSON Schema
     so the SPA can pre-validate, generate forms, etc."""
+
     model_config = ConfigDict(extra="forbid", from_attributes=True)
     slug: str
     family_slug: str

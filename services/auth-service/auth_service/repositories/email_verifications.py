@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -27,7 +27,7 @@ class EmailVerificationRepository:
             id=uuid4(),
             user_id=user_id,
             token_hash=token_hash,
-            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
+            expires_at=datetime.now(UTC) + timedelta(seconds=ttl_seconds),
             ip_address=ip,
         )
         self._s.add(row)
@@ -42,5 +42,5 @@ class EmailVerificationRepository:
         await self._s.execute(
             update(EmailVerification)
             .where(EmailVerification.id == token_id, EmailVerification.used_at.is_(None))
-            .values(used_at=datetime.now(timezone.utc))
+            .values(used_at=datetime.now(UTC))
         )

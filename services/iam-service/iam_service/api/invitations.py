@@ -8,8 +8,6 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from pydantic import BaseModel, ConfigDict
 
-from osint_common.authz import assert_org_member, assert_permission
-
 from iam_service.deps import (
     AuthCtxDep,
     PolicyCompliantCtxDep,
@@ -32,6 +30,7 @@ from iam_service.email.sender import EmailSender
 from iam_service.repositories.invitations import InvitationRepository
 from iam_service.repositories.organizations import OrganizationRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.authz import assert_org_member, assert_permission
 
 router = APIRouter(prefix="/orgs/{org_id}/invitations", tags=["Invitations"])
 

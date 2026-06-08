@@ -13,7 +13,7 @@ class _InMemoryNonceStore:
     def __init__(self) -> None:
         self._used: set[str] = set()
 
-    async def reserve(self, nonce: str, ttl_seconds: int) -> bool:  # noqa: ARG002
+    async def reserve(self, nonce: str, ttl_seconds: int) -> bool:
         if nonce in self._used:
             return False
         self._used.add(nonce)
@@ -53,7 +53,9 @@ async def test_rejects_bad_signature() -> None:
     headers = signer.sign("GET", "/x", b"")
     with pytest.raises(InvalidHMACError):
         await verifier.verify(
-            method="GET", path="/x", body=b"",
+            method="GET",
+            path="/x",
+            body=b"",
             service_name=headers.service_name,
             timestamp=str(headers.timestamp),
             nonce=headers.nonce,
@@ -73,7 +75,9 @@ async def test_rejects_replay() -> None:
     )
     headers = signer.sign("GET", "/x", b"")
     await verifier.verify(
-        method="GET", path="/x", body=b"",
+        method="GET",
+        path="/x",
+        body=b"",
         service_name=headers.service_name,
         timestamp=str(headers.timestamp),
         nonce=headers.nonce,
@@ -81,7 +85,9 @@ async def test_rejects_replay() -> None:
     )
     with pytest.raises(InvalidHMACError, match="replayed"):
         await verifier.verify(
-            method="GET", path="/x", body=b"",
+            method="GET",
+            path="/x",
+            body=b"",
             service_name=headers.service_name,
             timestamp=str(headers.timestamp),
             nonce=headers.nonce,
@@ -101,7 +107,9 @@ async def test_rejects_unknown_service() -> None:
     headers = signer.sign("GET", "/x", b"")
     with pytest.raises(InvalidHMACError, match="service"):
         await verifier.verify(
-            method="GET", path="/x", body=b"",
+            method="GET",
+            path="/x",
+            body=b"",
             service_name=headers.service_name,
             timestamp=str(headers.timestamp),
             nonce=headers.nonce,

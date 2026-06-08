@@ -17,7 +17,6 @@ retry the event (the publisher uses at-least-once delivery).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 from uuid import UUID
 
 import structlog
@@ -99,7 +98,9 @@ class UserProvisioningService:
                 )
                 return
 
-        org_name = organization_name or (f"{full_name.split()[0]}'s workspace" if full_name else "Workspace")
+        org_name = organization_name or (
+            f"{full_name.split(maxsplit=1)[0]}'s workspace" if full_name else "Workspace"
+        )
         org_type = "company" if organization_name else "personal"
         slug = make_slug(org_name)
         # Slug collision: append a short random suffix.
@@ -110,7 +111,9 @@ class UserProvisioningService:
         # 3. owner role lookup (system roles are seeded once at boot)
         owner_role = await self.roles.get_system_by_slug("owner")
         if owner_role is None:
-            raise RuntimeError("system role 'owner' missing — run seed_roles.py before provisioning")
+            raise RuntimeError(
+                "system role 'owner' missing — run seed_roles.py before provisioning"
+            )
 
         # 4. membership
         await self.memberships.create(

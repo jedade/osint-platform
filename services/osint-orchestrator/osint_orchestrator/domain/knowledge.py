@@ -63,6 +63,7 @@ class KnowledgeEntry:
 @dataclass(slots=True)
 class MatchedKnowledge:
     """One knowledge entry + which of its signals fired for THIS scan."""
+
     entry: KnowledgeEntry
     triggered_signals: list[KnowledgeSignal] = field(default_factory=list)
 
@@ -193,8 +194,10 @@ def _signal_fires(
         parsed_eq = when.get("parsed_eq")  # {key: expected_value}
         if parsed_eq:
             ok = any(
-                all(str((t.get("parsed") or {}).get(k, "")).lower() == str(v).lower()
-                    for k, v in parsed_eq.items())
+                all(
+                    str((t.get("parsed") or {}).get(k, "")).lower() == str(v).lower()
+                    for k, v in parsed_eq.items()
+                )
                 for t in candidates
             )
             if not ok:
@@ -202,8 +205,10 @@ def _signal_fires(
         parsed_endswith = when.get("parsed_endswith")  # {key: suffix}
         if parsed_endswith:
             ok = any(
-                all(str((t.get("parsed") or {}).get(k, "")).lower().endswith(str(v).lower())
-                    for k, v in parsed_endswith.items())
+                all(
+                    str((t.get("parsed") or {}).get(k, "")).lower().endswith(str(v).lower())
+                    for k, v in parsed_endswith.items()
+                )
                 for t in candidates
             )
             if not ok:
@@ -225,8 +230,7 @@ def _signal_fires(
         parsed_missing = when.get("parsed_missing")  # list of keys absent or empty
         if parsed_missing:
             ok = any(
-                all(not (t.get("parsed") or {}).get(k) for k in parsed_missing)
-                for t in candidates
+                all(not (t.get("parsed") or {}).get(k) for k in parsed_missing) for t in candidates
             )
             if not ok:
                 return False

@@ -15,8 +15,8 @@ from osint_common.telemetry.metrics import (
 from osint_common.telemetry.setup import setup_telemetry
 
 __all__ = [
-    "REQUEST_DURATION",
     "REQUESTS_TOTAL",
+    "REQUEST_DURATION",
     "SECURITY_EVENTS_TOTAL",
     "metrics_endpoint",
     "setup_telemetry",

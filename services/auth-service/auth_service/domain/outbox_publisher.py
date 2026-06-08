@@ -13,9 +13,8 @@ import structlog
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from osint_common.events.publisher import RedisStreamsPublisher
-
 from auth_service.repositories.outbox import OutboxRepository
+from osint_common.events.publisher import RedisStreamsPublisher
 
 logger = structlog.get_logger(__name__)
 
@@ -37,7 +36,7 @@ class OutboxPublisherWorker:
             except asyncio.CancelledError:
                 logger.info("outbox_publisher_stopping")
                 raise
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 logger.error("outbox_publisher_loop_error", error=str(e))
                 await asyncio.sleep(self.poll_interval_seconds)
 
@@ -50,7 +49,7 @@ class OutboxPublisherWorker:
                 for outbox_id, envelope in rows:
                     try:
                         await publisher.publish(envelope)
-                    except Exception as e:  # noqa: BLE001 — per-event isolation
+                    except Exception as e:
                         logger.warning(
                             "outbox_publish_failed",
                             event_id=str(envelope.event_id),

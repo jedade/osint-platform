@@ -8,11 +8,7 @@ from uuid import UUID
 import jwt
 from fastapi import APIRouter, Depends, Request
 
-from osint_common.auth.context import AAL
-from osint_common.errors import AuthenticationError
-
 from auth_service.clients.iam_client import IAMClient
-from auth_service.config import Settings
 from auth_service.deps import (
     SettingsDep,
     client_ip,
@@ -31,6 +27,8 @@ from auth_service.domain.rate_limiter import RateLimiter
 from auth_service.domain.session_service import SessionService
 from auth_service.dtos.login import LoginSuccessResponse
 from auth_service.dtos.mfa import MFAVerifyRequest
+from osint_common.auth.context import AAL
+from osint_common.errors import AuthenticationError
 
 router = APIRouter(prefix="/auth/mfa", tags=["Authentication"])
 

@@ -1,0 +1,266 @@
+# Compose de PRODUCTION — pensé pour une VM "always free" (ex: Oracle Cloud
+# Always Free : 4 vCPU ARM / 24 Go RAM) hébergeant toute l'architecture backend.
+#
+# Différences vs dev :
+#   - pas de frontend ici (servi par Netlify), pas de MailHog (SMTP réel requis)
+#   - images buildées en target `runtime` (pas `dev`), aucun montage de code source
+#   - Caddy n'expose QUE l'API gateway en HTTPS sur $API_DOMAIN (Let's Encrypt)
+#   - docs API désactivées, CORS limité à l'origine Netlify
+#   - observabilité (prometheus/grafana/jaeger) sous le profil `observability`
+#
+# Déploiement : depuis la racine du repo SUR LE SERVEUR
+#   docker compose -f deploy/compose/docker-compose.prod.yml --env-file .env up -d --build
+# (le workflow .github/workflows/deploy.yml le fait via SSH automatiquement)
+---
+name: osint-platform-prod
+
+x-service-defaults: &service-defaults
+  restart: always
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-app-env: &app-env
+  ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  PUBLIC_API_URL: https://${API_DOMAIN}
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  SMTP_HOST: ${SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME}
+  SMTP_PASSWORD: ${SMTP_PASSWORD}
+  SMTP_TLS: ${SMTP_TLS:-true}
+  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
+  SMTP_FROM_NAME: ${SMTP_FROM_NAME:-OSINT Platform}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  ENABLE_DOCS: "false"
+  # Origine du SPA Netlify (CORS). Ex: https://mon-site.netlify.app
+  CORS_ALLOWED_ORIGINS: ${PUBLIC_APP_URL}
+
+networks:
+  public:
+    driver: bridge
+  app:
+    driver: bridge
+    internal: false
+  data:
+    driver: bridge
+    internal: true   # postgres + redis joignables uniquement depuis `app`
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  grafana-data:
+
+services:
+
+  # ------------------------------------------------------------------------
+  # Reverse proxy edge — TLS Let's Encrypt, expose UNIQUEMENT l'API
+  # ------------------------------------------------------------------------
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *service-defaults
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ../caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [public, app]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+  # ------------------------------------------------------------------------
+  # Application services (target runtime = image de prod)
+  # ------------------------------------------------------------------------
+  api-gateway:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/api-gateway.Dockerfile
+      target: runtime
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: api-gateway
+      AUTH_SERVICE_URL: http://auth-service:8000
+      IAM_SERVICE_URL: http://iam-service:8000
+      JWT_ISSUER: https://${API_DOMAIN}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+    networks: [app, data]
+    depends_on:
+      auth-service:       {condition: service_healthy}
+      iam-service:        {condition: service_healthy}
+      osint-orchestrator: {condition: service_healthy}
+      redis:              {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  auth-service:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/auth-service.Dockerfile
+      target: runtime
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: auth-service
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
+      AUTH_DB_USER: ${AUTH_DB_USER}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      JWT_ISSUER: https://${API_DOMAIN}
+      JWT_MASTER_KEY: ${JWT_MASTER_KEY}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      FIELD_ENCRYPTION_MASTER_KEY: ${FIELD_ENCRYPTION_MASTER_KEY}
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 25s
+
+  iam-service:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/iam-service.Dockerfile
+      target: runtime
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: iam-service
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 25s
+
+  osint-orchestrator:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/osint-orchestrator.Dockerfile
+      target: runtime
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: osint-orchestrator
+      OSINT_DB_NAME: ${OSINT_DB_NAME}
+      OSINT_DB_USER: ${OSINT_DB_USER}
+      OSINT_DB_PASSWORD: ${OSINT_DB_PASSWORD}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      LLM_PROVIDER_CHAIN: ${LLM_PROVIDER_CHAIN:-groq,gemini,cerebras,mistral,stub}
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 25s
+
+  # ------------------------------------------------------------------------
+  # Datastores
+  # ------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    <<: *service-defaults
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
+      AUTH_DB_USER: ${AUTH_DB_USER}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      OSINT_DB_NAME: ${OSINT_DB_NAME}
+      OSINT_DB_USER: ${OSINT_DB_USER}
+      OSINT_DB_PASSWORD: ${OSINT_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    <<: *service-defaults
+    command: ["redis-server", "/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis-data:/data
+      - ../../infra/redis/redis.conf:/etc/redis/redis.conf:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "PING"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # ------------------------------------------------------------------------
+  # Observabilité — OPTIONNELLE. Activer avec :
+  #   docker compose ... --profile observability up -d
+  # Non exposée publiquement (pas de ports publiés ; accès via tunnel SSH).
+  # ------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    <<: *service-defaults
+    profiles: [observability]
+    volumes:
+      - ../../infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [app]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    <<: *service-defaults
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../../infra/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../../infra/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    networks: [app]
+    depends_on: [prometheus]

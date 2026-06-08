@@ -80,7 +80,7 @@ class LLMRouter:
                     error=str(e),
                 )
                 continue
-            except Exception as e:  # noqa: BLE001 — bound to the provider boundary
+            except Exception as e:
                 last_error = LLMError(f"{provider.name}: {type(e).__name__}: {e}")
                 _log.warning(
                     "llm_provider_error",

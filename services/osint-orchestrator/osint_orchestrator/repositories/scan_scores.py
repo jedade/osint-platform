@@ -53,7 +53,11 @@ class ScanScoreRepository:
         return existing
 
     async def list_for_target(
-        self, target_id: UUID, *, org_id: UUID, limit: int = 30,
+        self,
+        target_id: UUID,
+        *,
+        org_id: UUID,
+        limit: int = 30,
     ) -> list[ScanScore]:
         """Most-recent scores for ONE target — powers the trend curve."""
         stmt = (
@@ -65,7 +69,10 @@ class ScanScoreRepository:
         return list((await self._s.execute(stmt)).scalars().all())
 
     async def latest_per_target(
-        self, org_id: UUID, *, limit: int = 50,
+        self,
+        org_id: UUID,
+        *,
+        limit: int = 50,
     ) -> list[ScanScore]:
         """Latest score per target across the org — dashboard average + list.
 

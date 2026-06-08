@@ -82,6 +82,7 @@ class CredentialsRepository:
         row.failed_attempts = (row.failed_attempts or 0) + 1
         if lock_for_minutes is not None:
             from datetime import timedelta
+
             row.is_locked = True
             row.locked_reason = reason
             row.locked_until = datetime.utcnow() + timedelta(minutes=lock_for_minutes)

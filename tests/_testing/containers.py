@@ -19,6 +19,7 @@ import pytest
 try:  # pragma: no cover — feature detection
     from testcontainers.postgres import PostgresContainer
     from testcontainers.redis import RedisContainer
+
     _HAS_TC = True
 except ImportError:  # pragma: no cover
     _HAS_TC = False
@@ -52,15 +53,17 @@ def redis_container() -> Iterator[Any]:
 def create_db_with_extensions(container: Any, db_name: str, user: str, password: str) -> None:
     """CREATE DATABASE + user + required extensions on an existing PostgresContainer."""
     import psycopg
+
     super_url = container.get_connection_url().replace("+psycopg2", "")
     with psycopg.connect(super_url, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(f"DROP DATABASE IF EXISTS {db_name}")
         cur.execute(f"DROP USER IF EXISTS {user}")
         cur.execute(f"CREATE USER {user} WITH PASSWORD %s", (password,))
         cur.execute(f"CREATE DATABASE {db_name} OWNER {user}")
-    with psycopg.connect(
-        super_url.rsplit("/", 1)[0] + f"/{db_name}", autocommit=True
-    ) as conn, conn.cursor() as cur:
+    with (
+        psycopg.connect(super_url.rsplit("/", 1)[0] + f"/{db_name}", autocommit=True) as conn,
+        conn.cursor() as cur,
+    ):
         cur.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"')
         cur.execute('CREATE EXTENSION IF NOT EXISTS "citext"')
         cur.execute('CREATE EXTENSION IF NOT EXISTS "pgcrypto"')
@@ -84,9 +87,17 @@ def export_env_for_service(
     os.environ["REDIS_HOST"] = redis_container.get_container_host_ip()
     os.environ["REDIS_PORT"] = str(redis_container.get_exposed_port(6379))
     os.environ["REDIS_PASSWORD"] = ""  # default RedisContainer has no password
-    os.environ["AUTH_DB_NAME"] = db_name if db_name == "auth_db" else os.environ.get("AUTH_DB_NAME", "auth_db")
-    os.environ["IAM_DB_NAME"] = db_name if db_name == "iam_db" else os.environ.get("IAM_DB_NAME", "iam_db")
-    os.environ["AUTH_DB_USER"] = db_user if db_user == "auth_user" else os.environ.get("AUTH_DB_USER", "auth_user")
-    os.environ["IAM_DB_USER"] = db_user if db_user == "iam_user" else os.environ.get("IAM_DB_USER", "iam_user")
+    os.environ["AUTH_DB_NAME"] = (
+        db_name if db_name == "auth_db" else os.environ.get("AUTH_DB_NAME", "auth_db")
+    )
+    os.environ["IAM_DB_NAME"] = (
+        db_name if db_name == "iam_db" else os.environ.get("IAM_DB_NAME", "iam_db")
+    )
+    os.environ["AUTH_DB_USER"] = (
+        db_user if db_user == "auth_user" else os.environ.get("AUTH_DB_USER", "auth_user")
+    )
+    os.environ["IAM_DB_USER"] = (
+        db_user if db_user == "iam_user" else os.environ.get("IAM_DB_USER", "iam_user")
+    )
     os.environ["AUTH_DB_PASSWORD"] = db_password
     os.environ["IAM_DB_PASSWORD"] = db_password

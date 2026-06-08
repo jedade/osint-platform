@@ -437,6 +437,17 @@ export interface AssetSubdomainDTO {
   sources: string[]; // tool slugs that confirmed; ≥2 = high confidence
   wildcard: boolean;
 }
+export interface AssetWhoisDTO {
+  available: boolean;
+  privacy_protected: boolean;
+  registrar: string | null;
+  registrant: string | null;
+  created_at: string | null;
+  expires_at: string | null;
+  updated_at: string | null;
+  nameservers: string[];
+  status_codes: string[];
+}
 
 export interface TargetAssetsDTO {
   target_id: string;
@@ -451,6 +462,7 @@ export interface TargetAssetsDTO {
   aliases: AssetCnameDTO[];
   txt_records: AssetTxtDTO[];
   subdomains?: AssetSubdomainDTO[];
+  whois?: AssetWhoisDTO | null;
 }
 
 // ---- Subdomains engine output (recon.subdomains) -------------------------
@@ -468,6 +480,22 @@ export interface SubdomainsOutput {
   tools_used: string[];
   total_unique: number;
   wildcard_count: number;
+}
+
+export interface WhoisOutput {
+  target: string;
+  available: boolean;
+  privacy_protected: boolean;
+  registrar: string | null;
+  registrant: string | null;
+  created_at: string | null;
+  expires_at: string | null;
+  updated_at: string | null;
+  nameservers: string[];
+  status_codes: string[];
+  queried_at: string;
+  source: string;
+  notes: string[];
 }
 
 export interface InventoryDTO {

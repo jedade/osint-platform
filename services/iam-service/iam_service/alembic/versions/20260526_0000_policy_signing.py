@@ -32,7 +32,9 @@ def upgrade() -> None:
         batch.add_column(sa.Column("policy_signed_at", sa.DateTime(timezone=True), nullable=True))
         batch.add_column(sa.Column("policy_version", sa.String(16), nullable=True))
         batch.add_column(sa.Column("policy_locale", sa.String(8), nullable=True))
-        batch.add_column(sa.Column("policy_signed_by_user_id", postgresql.UUID(as_uuid=True), nullable=True))
+        batch.add_column(
+            sa.Column("policy_signed_by_user_id", postgresql.UUID(as_uuid=True), nullable=True)
+        )
         batch.add_column(sa.Column("policy_signed_via", sa.String(16), nullable=True))
         batch.add_column(sa.Column("tour_completed_at", sa.DateTime(timezone=True), nullable=True))
 
@@ -51,15 +53,20 @@ def upgrade() -> None:
         sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ip_address", postgresql.INET(), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["organization_id"], ["organizations.id"],
+            ["organization_id"],
+            ["organizations.id"],
             name="fk_policy_signing_challenges_organization_id_organizations",
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"],
-            name="fk_policy_signing_challenges_user_id_users", ondelete="CASCADE",
+            ["user_id"],
+            ["users.id"],
+            name="fk_policy_signing_challenges_user_id_users",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_policy_signing_challenges"),
     )

@@ -12,21 +12,21 @@ contract change — the route still creates the rows and enqueues; only the
 
 from __future__ import annotations
 
-import asyncio
 import time
-from datetime import datetime, timezone
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 import httpx
 import structlog
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from osint_common.engines.base import TargetRef, TargetType
-from osint_common.engines.context import ToolContext  # type: ignore[attr-defined]
 from osint_common.engines.registry import discover_engines
 from osint_common.engines.runner import EngineRunner
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.db.models import ScanStatus
 from osint_orchestrator.domain.knowledge import match_for_dns
 from osint_orchestrator.domain.report_service import ReportService
@@ -62,10 +62,12 @@ class _ToolCtx:
 
 
 class _EngineCtx:
+    """Implémente le Protocol EngineContext (http / redis / settings)."""
+
     def __init__(self, http: httpx.AsyncClient) -> None:
         self.http = http
-        self.redis = None
-        self.settings: dict[str, object] = {}
+        self.redis: Redis | None = None
+        self.settings: Mapping[str, Any] = {}
 
 
 async def execute_scan(
@@ -114,7 +116,8 @@ async def execute_scan(
                     matching = next((r for r in rows if r.engine_slug == engine_slug), None)
                     if matching is not None:
                         await runs.mark_failed(
-                            matching.id, error=f"engine '{engine_slug}' not registered",
+                            matching.id,
+                            error=f"engine '{engine_slug}' not registered",
                         )
                     await session.commit()
                 continue
@@ -158,7 +161,7 @@ async def execute_scan(
                 )
                 await session.commit()
                 log.info("score_computed", total=score.total, grade=score.grade)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 log.exception("score_persist_failed")
                 await session.rollback()
 
@@ -184,11 +187,13 @@ async def execute_scan(
                     # (we don't burn rate-limit on every scan; users get web
                     # refs via the "Régénérer" button or chat).
                     await service.generate(
-                        target=target_row, scan=scan_row, runs=all_runs,
+                        target=target_row,
+                        scan=scan_row,
+                        runs=all_runs,
                         org_id=str(scan_row.org_id),
                     )
                     await session.commit()
-                except Exception:  # noqa: BLE001 — never block scan completion on AI failure
+                except Exception:
                     log.exception("aggregator_unexpected_error")
                     await session.rollback()
 
@@ -199,7 +204,13 @@ async def execute_scan(
         all_runs = await runs_repo.list_for_scan(scan_id)
         any_done = any(r.status == "done" for r in all_runs)
         all_failed = all(r.status == "failed" for r in all_runs)
-        final = ScanStatus.COMPLETED if any_done else ScanStatus.FAILED if all_failed else ScanStatus.COMPLETED
+        final = (
+            ScanStatus.COMPLETED
+            if any_done
+            else ScanStatus.FAILED
+            if all_failed
+            else ScanStatus.COMPLETED
+        )
         await scans_repo.mark_status(scan_id, final)
         await session.commit()
     log.info("scan_execute_done", final=final.value)
@@ -233,22 +244,24 @@ async def _run_one_engine(
     try:
         runner = EngineRunner(engine_cls, ctx_factory=lambda: _EngineCtx(http))
         result = await runner.run(target)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         duration_ms = int((time.monotonic() - started) * 1000)
         log.exception("engine_runner_crashed")
         async with session_factory() as session:
             runs = ScanRunRepository(session)
-            await runs.mark_failed(run_id, error=f"{type(e).__name__}: {e}", duration_ms=duration_ms)
+            await runs.mark_failed(
+                run_id, error=f"{type(e).__name__}: {e}", duration_ms=duration_ms
+            )
             await session.commit()
         return
 
     duration_ms = int((time.monotonic() - started) * 1000)
     output_dict = (
-        result.output.data.model_dump(mode="json") if (result.output and result.output.data) else None
+        result.output.data.model_dump(mode="json")
+        if (result.output and result.output.data)
+        else None
     )
-    tools_called = [
-        {"slug": s, "ok": True} for s in result.succeeded_tools
-    ] + [
+    tools_called = [{"slug": s, "ok": True} for s in result.succeeded_tools] + [
         {"slug": s, "ok": False, "error": err} for (s, err) in result.failed_tools
     ]
 
@@ -259,7 +272,9 @@ async def _run_one_engine(
             await blobs.create(
                 scan_run_id=run_id,
                 tool_slug=blob.tool_slug,
-                fetched_at=blob.fetched_at if isinstance(blob.fetched_at, datetime) else datetime.now(timezone.utc),
+                fetched_at=blob.fetched_at
+                if isinstance(blob.fetched_at, datetime)
+                else datetime.now(UTC),
                 content_type=blob.content_type,
                 content=blob.content,
                 citation_label=blob.citation_label,

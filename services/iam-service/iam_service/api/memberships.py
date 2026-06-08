@@ -7,21 +7,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
 
-from osint_common.authz import assert_org_member, assert_permission
-
 from iam_service.deps import (
     AuthCtxDep,
     PolicyCompliantCtxDep,
     client_ip,
     get_membership_service,
-    get_memberships_repo,
     get_rbac_service,
     user_agent,
 )
 from iam_service.domain.membership_service import MembershipService
 from iam_service.domain.rbac_service import RBACService
 from iam_service.dtos.membership import MembershipDTO, RoleAssignRequest
-from iam_service.repositories.memberships import MembershipRepository
+from osint_common.authz import assert_org_member, assert_permission
 
 router = APIRouter(prefix="/orgs/{org_id}/members", tags=["Memberships"])
 

@@ -5,8 +5,6 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
-
 from iam_service.config import get_settings
 from iam_service.db.session import SessionFactory, engine
 from iam_service.domain.audit_service import AuditService
@@ -20,6 +18,7 @@ from iam_service.repositories.policy_signing import PolicySigningRepository
 from iam_service.repositories.processed_events import ProcessedEventRepository
 from iam_service.repositories.roles import RoleRepository
 from iam_service.repositories.users import UserRepository
+from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
 
@@ -64,11 +63,12 @@ def _service(session) -> PolicySigningService:
 
 async def test_otp_happy_path_records_signature_and_audit() -> None:
     from uuid import UUID
+
     user_str, org_str = await _provision_owner()
 
     async with SessionFactory() as session:
         svc = _service(session)
-        issued, email, org = await svc.request_otp(
+        issued, _email, _org = await svc.request_otp(
             organization_id=UUID(org_str),
             user_id=UUID(user_str),
             locale="fr",
@@ -112,16 +112,21 @@ async def test_otp_happy_path_records_signature_and_audit() -> None:
 
 async def test_otp_wrong_code_increments_attempts() -> None:
     from uuid import UUID
+
     user_str, org_str = await _provision_owner("wrong@example.com")
 
     async with SessionFactory() as session:
-        issued, _, _ = await _service(session).request_otp(
-            organization_id=UUID(org_str), user_id=UUID(user_str),
-            locale="fr", ip=None, user_agent=None,
+        _issued, _, _ = await _service(session).request_otp(
+            organization_id=UUID(org_str),
+            user_id=UUID(user_str),
+            locale="fr",
+            ip=None,
+            user_agent=None,
         )
         await session.commit()
 
     from osint_common.errors import AuthenticationError
+
     async with SessionFactory() as session:
         svc = _service(session)
         with pytest.raises(AuthenticationError):
@@ -137,10 +142,11 @@ async def test_otp_wrong_code_increments_attempts() -> None:
 
 async def test_non_owner_cannot_sign() -> None:
     from uuid import UUID
-    from osint_common.errors import BusinessRuleError, NotFoundError
+
+    from osint_common.errors import BusinessRuleError
 
     # Provision owner + a second user we'll demote to member
-    owner_str, org_str = await _provision_owner("o2@example.com")
+    _owner_str, org_str = await _provision_owner("o2@example.com")
     member_id = uuid4()
 
     async with SessionFactory() as session:
@@ -171,6 +177,7 @@ async def test_non_owner_cannot_sign() -> None:
 
 async def test_inline_signature_requires_exact_org_name() -> None:
     from uuid import UUID
+
     from osint_common.errors import ValidationError
 
     user_str, org_str = await _provision_owner("inline@example.com")

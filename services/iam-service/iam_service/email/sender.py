@@ -75,7 +75,7 @@ class EmailSender:
                 validate_certs=self.settings.SMTP_TLS,
                 timeout=10,
             )
-        except Exception as e:  # noqa: BLE001 — email failures must NOT break the request
+        except Exception as e:
             logger.error("email_send_failed", subject=subject, to=_mask(to), error=str(e))
 
     async def send_template(
@@ -88,14 +88,18 @@ class EmailSender:
         context: dict[str, Any],
     ) -> None:
         loc = normalize_locale(locale)
-        subject_template = _SUBJECTS.get(template_name, {}).get(loc) or _SUBJECTS[template_name][DEFAULT_LOCALE]
+        subject_template = (
+            _SUBJECTS.get(template_name, {}).get(loc) or _SUBJECTS[template_name][DEFAULT_LOCALE]
+        )
         subject = subject_template.format(**(subject_vars or {}))
         tpl = self.jinja.get_template(f"{template_name}.{loc}.html")
         body = tpl.render(**context, public_api_url=self.settings.PUBLIC_API_URL, locale=loc)
         await self._send(to=to, subject=subject, html=body)
 
     # ---- convenience methods ----
-    async def send_policy_otp(self, *, to: str, locale: str, code: str, org_name: str, ip: str | None) -> None:
+    async def send_policy_otp(
+        self, *, to: str, locale: str, code: str, org_name: str, ip: str | None
+    ) -> None:
         await self.send_template(
             template_name="policy_code",
             to=to,
@@ -103,15 +107,23 @@ class EmailSender:
             context={"code": code, "org_name": org_name, "ip": ip or "—"},
         )
 
-    async def send_policy_signed(self, *, to: str, locale: str, org_name: str, policy_version: str, signed_at: str) -> None:
+    async def send_policy_signed(
+        self, *, to: str, locale: str, org_name: str, policy_version: str, signed_at: str
+    ) -> None:
         await self.send_template(
             template_name="policy_signed",
             to=to,
             locale=locale,
-            context={"org_name": org_name, "policy_version": policy_version, "signed_at": signed_at},
+            context={
+                "org_name": org_name,
+                "policy_version": policy_version,
+                "signed_at": signed_at,
+            },
         )
 
-    async def send_invitation(self, *, to: str, locale: str, org_name: str, inviter_name: str, accept_url: str) -> None:
+    async def send_invitation(
+        self, *, to: str, locale: str, org_name: str, inviter_name: str, accept_url: str
+    ) -> None:
         await self.send_template(
             template_name="invitation",
             to=to,
@@ -120,7 +132,9 @@ class EmailSender:
             context={"org_name": org_name, "inviter_name": inviter_name, "accept_url": accept_url},
         )
 
-    async def send_deletion_requested(self, *, to: str, locale: str, full_name: str, grace_until: str) -> None:
+    async def send_deletion_requested(
+        self, *, to: str, locale: str, full_name: str, grace_until: str
+    ) -> None:
         await self.send_template(
             template_name="deletion_requested",
             to=to,

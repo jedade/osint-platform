@@ -33,15 +33,17 @@ from osint_orchestrator.domain.web_search import WebRef
 @dataclass(slots=True)
 class CitationTarget:
     """What a citation marker resolves to. Persisted in `reports.citations_json`."""
+
     source_type: str  # 'scan_run' | 'knowledge' | 'web'
-    source_id: str    # UUID for scan_run, ref_id slug for knowledge, URL for web
-    label: str        # human label shown in the UI
+    source_id: str  # UUID for scan_run, ref_id slug for knowledge, URL for web
+    label: str  # human label shown in the UI
     url: str | None = None  # external link (knowledge, web) or None (scan_run)
 
 
 @dataclass(slots=True)
 class SanitizedContext:
     """All fields go to the LLM. Anything not on this dataclass stays internal."""
+
     target_value: str
     target_type: str
     scan_profile: str
@@ -85,6 +87,21 @@ _ENGINE_OUTPUT_WHITELIST: dict[str, set[str]] = {
         "tools_used",
         "total_unique",
         "wildcard_count",
+    },
+    "whois": {
+        "target",
+        "available",
+        "privacy_protected",
+        "registrar",
+        "registrant",
+        "created_at",
+        "expires_at",
+        "updated_at",
+        "nameservers",
+        "status_codes",
+        "queried_at",
+        "source",
+        "notes",
     },
 }
 
@@ -138,7 +155,8 @@ def build_context(
         }
         if run.status == "done":
             entry["data"] = _filter_engine_output(
-                run.engine_slug, run.normalized_output_json,
+                run.engine_slug,
+                run.normalized_output_json,
             )
             if run.duration_ms is not None:
                 entry["duration_ms"] = run.duration_ms
@@ -149,25 +167,27 @@ def build_context(
     # ---- knowledge refs (deterministic, from local YAML) ----
     if knowledge:
         for mk in knowledge:
-            entry = mk.entry
+            k_entry = mk.entry
             triggered_ids = [s.id for s in mk.triggered_signals]
-            for j, ref in enumerate(entry.refs, start=1):
-                ref_id = f"ref_{entry.id}_{j}"
+            for j, ref in enumerate(k_entry.refs, start=1):
+                ref_id = f"ref_{k_entry.id}_{j}"
                 ctx.source_map[ref_id] = CitationTarget(
                     source_type="knowledge",
                     source_id=ref_id,
                     label=f"{ref.publisher} — {ref.title}",
                     url=ref.url,
                 )
-                ctx.knowledge_refs.append({
-                    "id": ref_id,
-                    "topic": entry.id,
-                    "title": ref.title,
-                    "url": ref.url,
-                    "publisher": ref.publisher,
-                    "framework": ref.framework,
-                    "applies_when": triggered_ids,
-                })
+                ctx.knowledge_refs.append(
+                    {
+                        "id": ref_id,
+                        "topic": k_entry.id,
+                        "title": ref.title,
+                        "url": ref.url,
+                        "publisher": ref.publisher,
+                        "framework": ref.framework,
+                        "applies_when": triggered_ids,
+                    }
+                )
 
     # ---- web refs (live, optional, allowlist-filtered) ----
     if web_refs:
@@ -179,11 +199,13 @@ def build_context(
                 label=f"{w.host} — {w.title}",
                 url=w.url,
             )
-            ctx.web_refs.append({
-                "id": web_id,
-                "title": w.title,
-                "url": w.url,
-                "host": w.host,
-                "snippet": w.snippet,
-            })
+            ctx.web_refs.append(
+                {
+                    "id": web_id,
+                    "title": w.title,
+                    "url": w.url,
+                    "host": w.host,
+                    "snippet": w.snippet,
+                }
+            )
     return ctx

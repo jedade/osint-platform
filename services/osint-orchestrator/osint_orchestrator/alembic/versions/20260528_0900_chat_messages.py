@@ -7,6 +7,7 @@ Revision ID: 20260528_0900
 Revises: 20260527_1800
 Create Date: 2026-05-28 09:00:00.000000
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -36,8 +37,12 @@ def upgrade() -> None:
         sa.Column("model", sa.String(96)),
         sa.Column("prompt_version", sa.String(32)),
         sa.Column("latency_ms", sa.Integer()),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.ForeignKeyConstraint(["scan_id"], ["scans.id"], name="fk_chat_messages_scan_id_scans", ondelete="CASCADE"),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.ForeignKeyConstraint(
+            ["scan_id"], ["scans.id"], name="fk_chat_messages_scan_id_scans", ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_chat_messages"),
     )
     op.create_index(

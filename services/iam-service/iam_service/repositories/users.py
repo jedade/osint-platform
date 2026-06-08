@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -69,14 +69,14 @@ class UserRepository:
     async def touch_last_active(self, user_id: UUID) -> None:
         row = await self.get(user_id)
         if row is not None:
-            row.last_active_at = datetime.now(timezone.utc)
+            row.last_active_at = datetime.now(UTC)
 
     async def soft_delete(self, user_id: UUID) -> None:
         row = await self.get(user_id)
         if row is None:
             return
         row.status = "deleted"
-        row.deleted_at = datetime.now(timezone.utc)
+        row.deleted_at = datetime.now(UTC)
 
     async def hard_delete(self, user_id: UUID) -> None:
         """Irreversible — only used by the unverified-account janitor.
@@ -85,4 +85,5 @@ class UserRepository:
         deletion_worker purge after the grace period.
         """
         from sqlalchemy import delete as _delete
+
         await self._s.execute(_delete(User).where(User.id == user_id))

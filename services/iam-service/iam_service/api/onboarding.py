@@ -9,14 +9,11 @@ involves an OTP + audit-critical state.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
-
-from osint_common.authz import assert_org_member
-from osint_common.errors import NotFoundError
 
 from iam_service.deps import (
     AuthCtxDep,
@@ -28,6 +25,8 @@ from iam_service.deps import (
 from iam_service.domain.audit_service import AuditService
 from iam_service.dtos.policy import OnboardingCompleteStepRequest, OnboardingStateDTO
 from iam_service.repositories.organizations import OrganizationRepository
+from osint_common.authz import assert_org_member
+from osint_common.errors import NotFoundError
 
 router = APIRouter(prefix="/orgs/{org_id}/onboarding", tags=["Policy & onboarding"])
 
@@ -85,13 +84,12 @@ async def complete_step(
     if org is None or org.deleted_at is not None:
         raise NotFoundError("organization")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if payload.step == "plan":
         if org.plan_chosen_at is None:
             org.plan_chosen_at = now
-    elif payload.step == "tour":
-        if org.tour_completed_at is None:
-            org.tour_completed_at = now
+    elif payload.step == "tour" and org.tour_completed_at is None:
+        org.tour_completed_at = now
 
     await audit.record(
         action=f"onboarding.{payload.step}_completed",

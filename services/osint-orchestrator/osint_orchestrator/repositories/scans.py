@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -57,20 +57,23 @@ class ScanRepository:
         row = await self._s.get(Scan, scan_id)
         if row is not None:
             row.status = ScanStatus.RUNNING.value
-            row.started_at = datetime.now(timezone.utc)
+            row.started_at = datetime.now(UTC)
 
-    async def mark_status(self, scan_id: UUID, status: ScanStatus, *, error: str | None = None) -> None:
+    async def mark_status(
+        self, scan_id: UUID, status: ScanStatus, *, error: str | None = None
+    ) -> None:
         row = await self._s.get(Scan, scan_id)
         if row is None:
             return
         row.status = status.value
         if status in (ScanStatus.COMPLETED, ScanStatus.FAILED, ScanStatus.CANCELLED):
-            row.finished_at = datetime.now(timezone.utc)
+            row.finished_at = datetime.now(UTC)
         if error is not None:
             row.error_summary = error
 
     async def latest_completed_per_target(
-        self, org_id: UUID,
+        self,
+        org_id: UUID,
     ) -> list[tuple[Scan, list[ScanRun]]]:
         """For each target in the org that has at least one completed scan,
         return (latest_scan, [done_runs_across_all_engines]).
@@ -97,8 +100,7 @@ class ScanRepository:
             select(Scan)
             .join(
                 latest,
-                (Scan.target_id == latest.c.tid)
-                & (Scan.finished_at == latest.c.max_fin),
+                (Scan.target_id == latest.c.tid) & (Scan.finished_at == latest.c.max_fin),
             )
             .where(
                 Scan.org_id == org_id,
@@ -109,12 +111,9 @@ class ScanRepository:
         if not scans:
             return []
         scan_ids = [s.id for s in scans]
-        runs_stmt = (
-            select(ScanRun)
-            .where(
-                ScanRun.scan_id.in_(scan_ids),
-                ScanRun.status == ScanRunStatus.DONE.value,
-            )
+        runs_stmt = select(ScanRun).where(
+            ScanRun.scan_id.in_(scan_ids),
+            ScanRun.status == ScanRunStatus.DONE.value,
         )
         runs = list((await self._s.execute(runs_stmt)).scalars().all())
         runs_by_scan: dict[UUID, list[ScanRun]] = {}

@@ -6,12 +6,11 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from osint_common.errors import ConflictError, NotFoundError
-
 from iam_service.db.models import Organization
 from iam_service.domain.audit_service import AuditService
 from iam_service.domain.slugger import make_slug, with_suffix
 from iam_service.repositories.organizations import OrganizationRepository
+from osint_common.errors import ConflictError, NotFoundError
 
 
 @dataclass(slots=True)

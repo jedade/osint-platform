@@ -19,7 +19,6 @@ from fastapi import APIRouter, Depends
 
 from osint_common.authz import assert_org_member
 from osint_common.errors import NotFoundError
-
 from osint_orchestrator.db.models import ScanRun
 from osint_orchestrator.deps import (
     AuthCtxDep,
@@ -38,6 +37,7 @@ from osint_orchestrator.dtos.inventory import (
     AssetNsDTO,
     AssetSubdomainDTO,
     AssetTxtDTO,
+    AssetWhoisDTO,
     InventoryDTO,
     TargetAssetsDTO,
 )
@@ -54,8 +54,7 @@ target_router = APIRouter(
 def _runs_to_payloads(runs: list[ScanRun]) -> list[EngineRunPayload]:
     """Map ORM rows to the lean dataclass the asset dispatcher expects."""
     return [
-        EngineRunPayload(engine_slug=r.engine_slug, output=r.normalized_output_json)
-        for r in runs
+        EngineRunPayload(engine_slug=r.engine_slug, output=r.normalized_output_json) for r in runs
     ]
 
 
@@ -69,12 +68,9 @@ def _to_dto(derived: DerivedAssets) -> TargetAssetsDTO:
         contributing_engines=list(derived.contributing_engines),
         ips=[AssetIPDTO(value=i.value, version=i.version, ttl=i.ttl) for i in derived.ips],
         mail_servers=[
-            AssetMxDTO(value=m.value, priority=m.priority, raw=m.raw)
-            for m in derived.mail_servers
+            AssetMxDTO(value=m.value, priority=m.priority, raw=m.raw) for m in derived.mail_servers
         ],
-        name_servers=[
-            AssetNsDTO(value=n.value, ttl=n.ttl) for n in derived.name_servers
-        ],
+        name_servers=[AssetNsDTO(value=n.value, ttl=n.ttl) for n in derived.name_servers],
         aliases=[AssetCnameDTO(value=c.value, ttl=c.ttl) for c in derived.aliases],
         txt_records=[
             AssetTxtDTO(kind=t.kind, raw=t.raw, parsed=t.parsed) for t in derived.txt_records
@@ -83,6 +79,21 @@ def _to_dto(derived: DerivedAssets) -> TargetAssetsDTO:
             AssetSubdomainDTO(value=s.value, sources=s.sources, wildcard=s.wildcard)
             for s in derived.subdomains
         ],
+        whois=(
+            AssetWhoisDTO(
+                available=derived.whois.available,
+                privacy_protected=derived.whois.privacy_protected,
+                registrar=derived.whois.registrar,
+                registrant=derived.whois.registrant,
+                created_at=derived.whois.created_at,
+                expires_at=derived.whois.expires_at,
+                updated_at=derived.whois.updated_at,
+                nameservers=derived.whois.nameservers,
+                status_codes=derived.whois.status_codes,
+            )
+            if derived.whois is not None
+            else None
+        ),
     )
 
 
@@ -112,13 +123,17 @@ async def list_inventory(
         if entry is None:
             # Target exists but has never been scanned (or never completed).
             derived = derive_target_assets(
-                target_id=tgt.id, target_value=tgt.value, target_type=tgt.type,
+                target_id=tgt.id,
+                target_value=tgt.value,
+                target_type=tgt.type,
                 runs=[],
             )
         else:
             scan, runs = entry
             derived = derive_target_assets(
-                target_id=tgt.id, target_value=tgt.value, target_type=tgt.type,
+                target_id=tgt.id,
+                target_value=tgt.value,
+                target_type=tgt.type,
                 runs=_runs_to_payloads(runs),
                 last_scan_id=scan.id,
                 last_scan_at=scan.finished_at,
@@ -151,13 +166,17 @@ async def get_target_assets(
     match = next(((s, r) for (s, r) in pairs if s.target_id == target_id), None)
     if match is None:
         derived = derive_target_assets(
-            target_id=tgt.id, target_value=tgt.value, target_type=tgt.type,
+            target_id=tgt.id,
+            target_value=tgt.value,
+            target_type=tgt.type,
             runs=[],
         )
     else:
         scan, runs = match
         derived = derive_target_assets(
-            target_id=tgt.id, target_value=tgt.value, target_type=tgt.type,
+            target_id=tgt.id,
+            target_value=tgt.value,
+            target_type=tgt.type,
             runs=_runs_to_payloads(runs),
             last_scan_id=scan.id,
             last_scan_at=scan.finished_at,

@@ -46,6 +46,7 @@ class ScanDTO(BaseModel):
 
 class ScanDetailDTO(BaseModel):
     """ScanDTO + nested runs (used by GET /scans/{id})."""
+
     model_config = ConfigDict(extra="forbid")
     scan: ScanDTO
     runs: list[ScanRunDTO]

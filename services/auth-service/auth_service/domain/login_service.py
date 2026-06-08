@@ -15,13 +15,8 @@ Returns a `LoginOutcome` describing what the API should do next:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Union
+from datetime import UTC, datetime
 from uuid import UUID
-
-from osint_common.auth.context import AAL
-from osint_common.errors import AuthenticationError
-from osint_common.events import EventEnvelope, EventType
 
 from auth_service.config import Settings
 from auth_service.db.models import Credentials
@@ -31,6 +26,9 @@ from auth_service.domain.password_service import PasswordService
 from auth_service.repositories.credentials import CredentialsRepository
 from auth_service.repositories.login_attempts import LoginAttemptRepository
 from auth_service.repositories.outbox import OutboxRepository
+from osint_common.auth.context import AAL
+from osint_common.errors import AuthenticationError
+from osint_common.events import EventEnvelope, EventType
 
 
 @dataclass(slots=True)
@@ -47,7 +45,7 @@ class LoginOutcomeMFARequired:
     challenge: MFAIssued
 
 
-LoginOutcome = Union[LoginOutcomeSuccess, LoginOutcomeMFARequired]
+LoginOutcome = LoginOutcomeSuccess | LoginOutcomeMFARequired
 
 
 @dataclass(slots=True)
@@ -82,10 +80,10 @@ class LoginService:
                 failure_reason="unknown_user",
                 aal_attempted="AAL1",
             )
-            raise AuthenticationError()  # generic message
+            raise AuthenticationError  # generic message
 
         if creds.is_locked and (
-            creds.locked_until is None or creds.locked_until > datetime.now(timezone.utc)
+            creds.locked_until is None or creds.locked_until > datetime.now(UTC)
         ):
             await self.login_repo.log(
                 email=email_norm,
@@ -95,7 +93,7 @@ class LoginService:
                 failure_reason="account_locked",
                 aal_attempted="AAL1",
             )
-            raise AuthenticationError()
+            raise AuthenticationError
 
         if creds.email_verified_at is None:
             await self.login_repo.log(
@@ -124,9 +122,13 @@ class LoginService:
                 failure_reason="wrong_password",
                 aal_attempted="AAL1",
             )
-            await self._emit(EventType.AUTH_LOGIN_FAILED, str(creds.user_id),
-                              email=email_norm, reason="wrong_password")
-            raise AuthenticationError()
+            await self._emit(
+                EventType.AUTH_LOGIN_FAILED,
+                str(creds.user_id),
+                email=email_norm,
+                reason="wrong_password",
+            )
+            raise AuthenticationError
 
         # 3. Password OK. Reset failed counter & decide AAL path.
         # MFA is required when EITHER:
@@ -168,8 +170,9 @@ class LoginService:
             failure_reason=None,
             aal_attempted="AAL1",
         )
-        await self._emit(EventType.AUTH_LOGIN_SUCCEEDED, str(creds.user_id),
-                          email=email_norm, aal="AAL1")
+        await self._emit(
+            EventType.AUTH_LOGIN_SUCCEEDED, str(creds.user_id), email=email_norm, aal="AAL1"
+        )
         return LoginOutcomeSuccess(user_id=creds.user_id, email=email_norm, aal=AAL.AAL1)
 
     async def confirm_mfa(
@@ -182,13 +185,17 @@ class LoginService:
         """Called after MFAService.verify(). Updates last_login + counters."""
         creds = await self.creds_repo.get_by_user_id(user_id)
         if creds is None:
-            raise AuthenticationError()
+            raise AuthenticationError
         await self.creds_repo.record_successful_login(
             user_id, ip=ip, user_agent=user_agent, aal="AAL2", is_full_auth=True
         )
         await self.login_repo.log(
-            email=creds.email, success=True, ip=ip, user_agent=user_agent,
-            failure_reason=None, aal_attempted="AAL2",
+            email=creds.email,
+            success=True,
+            ip=ip,
+            user_agent=user_agent,
+            failure_reason=None,
+            aal_attempted="AAL2",
         )
         await self._emit(EventType.AUTH_MFA_SUCCEEDED, str(user_id), email=creds.email)
         return creds

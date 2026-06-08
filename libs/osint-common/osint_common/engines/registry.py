@@ -41,9 +41,7 @@ def _looks_like_engine(obj: object) -> bool:
     schema = getattr(obj, "output_schema", None)
     if not (inspect.isclass(schema) and issubclass(schema, BaseModel)):
         return False
-    if not callable(getattr(obj, "normalize", None)):
-        return False
-    return True
+    return callable(getattr(obj, "normalize", None))
 
 
 def discover_engines(package: str = "osint_common.engines") -> dict[str, type[Engine]]:
@@ -62,7 +60,7 @@ def discover_engines(package: str = "osint_common.engines") -> dict[str, type[En
     for mod_info in pkgutil.walk_packages(root.__path__, prefix=f"{package}."):
         try:
             module = importlib.import_module(mod_info.name)
-        except Exception:  # noqa: BLE001 — discovery is best-effort
+        except Exception:  # noqa: S112 — découverte best-effort : un plugin non importable est ignoré
             continue
         for _, member in inspect.getmembers(module, inspect.isclass):
             if member.__module__ != module.__name__:

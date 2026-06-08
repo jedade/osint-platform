@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -32,7 +32,7 @@ class MFAChallengeRepository:
             purpose=purpose,
             code_hash=code_hash,
             max_attempts=max_attempts,
-            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
+            expires_at=datetime.now(UTC) + timedelta(seconds=ttl_seconds),
             ip_address=ip,
             user_agent=user_agent,
         )
@@ -57,7 +57,7 @@ class MFAChallengeRepository:
         await self._s.execute(
             update(MFAChallenge)
             .where(MFAChallenge.id == challenge_id, MFAChallenge.consumed_at.is_(None))
-            .values(consumed_at=datetime.now(timezone.utc))
+            .values(consumed_at=datetime.now(UTC))
         )
 
     async def invalidate_pending(self, user_id: UUID, purpose: str) -> None:
@@ -69,7 +69,7 @@ class MFAChallengeRepository:
                 MFAChallenge.purpose == purpose,
                 MFAChallenge.consumed_at.is_(None),
             )
-            .values(consumed_at=datetime.now(timezone.utc))
+            .values(consumed_at=datetime.now(UTC))
         )
 
     async def latest_pending(self, user_id: UUID, purpose: str) -> MFAChallenge | None:

@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from osint_common.errors import ConflictError
-
 from osint_orchestrator.db.models import Target
 
 
@@ -17,7 +16,9 @@ class TargetRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
-    async def list_for_org(self, org_id: UUID, *, limit: int = 100, offset: int = 0) -> list[Target]:
+    async def list_for_org(
+        self, org_id: UUID, *, limit: int = 100, offset: int = 0
+    ) -> list[Target]:
         stmt = (
             select(Target)
             .where(Target.org_id == org_id, Target.archived_at.is_(None))

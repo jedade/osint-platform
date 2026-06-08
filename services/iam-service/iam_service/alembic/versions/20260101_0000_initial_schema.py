@@ -42,8 +42,12 @@ def upgrade() -> None:
         sa.Column("status", sa.String(16), nullable=False, server_default="active"),
         sa.Column("last_active_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_users"),
         sa.UniqueConstraint("email", name="uq_users_email"),
     )
@@ -73,8 +77,12 @@ def upgrade() -> None:
         sa.Column("data_region", sa.String(16), nullable=True),
         sa.Column("requires_mfa", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_organizations"),
         sa.UniqueConstraint("slug", name="uq_organizations_slug"),
     )
@@ -86,7 +94,9 @@ def upgrade() -> None:
         sa.Column("slug", sa.String(64), nullable=False),
         sa.Column("category", sa.String(32), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_permissions"),
         sa.UniqueConstraint("slug", name="uq_permissions_slug"),
     )
@@ -100,11 +110,17 @@ def upgrade() -> None:
         sa.Column("name", sa.String(120), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("is_system", sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["organization_id"], ["organizations.id"],
-            name="fk_roles_organization_id_organizations", ondelete="CASCADE",
+            ["organization_id"],
+            ["organizations.id"],
+            name="fk_roles_organization_id_organizations",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_roles"),
         sa.UniqueConstraint("organization_id", "slug", name="uq_roles_org_slug"),
@@ -115,10 +131,15 @@ def upgrade() -> None:
         "role_permissions",
         sa.Column("role_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("permission_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.ForeignKeyConstraint(["role_id"], ["roles.id"],
-                                name="fk_role_permissions_role_id_roles", ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["permission_id"], ["permissions.id"],
-                                name="fk_role_permissions_permission_id_permissions", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["role_id"], ["roles.id"], name="fk_role_permissions_role_id_roles", ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["permission_id"],
+            ["permissions.id"],
+            name="fk_role_permissions_permission_id_permissions",
+            ondelete="CASCADE",
+        ),
         sa.PrimaryKeyConstraint("role_id", "permission_id", name="pk_role_permissions"),
     )
 
@@ -129,19 +150,26 @@ def upgrade() -> None:
         sa.Column("organization_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("role_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("joined_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "joined_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["organization_id"], ["organizations.id"],
+            ["organization_id"],
+            ["organizations.id"],
             name="fk_organization_memberships_organization_id_organizations",
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"],
-            name="fk_organization_memberships_user_id_users", ondelete="CASCADE",
+            ["user_id"],
+            ["users.id"],
+            name="fk_organization_memberships_user_id_users",
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["role_id"], ["roles.id"],
-            name="fk_organization_memberships_role_id_roles", ondelete="RESTRICT",
+            ["role_id"],
+            ["roles.id"],
+            name="fk_organization_memberships_role_id_roles",
+            ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_organization_memberships"),
         sa.UniqueConstraint("organization_id", "user_id", name="uq_membership_org_user"),
@@ -161,18 +189,26 @@ def upgrade() -> None:
         sa.Column("status", sa.String(16), nullable=False, server_default="pending"),
         sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["organization_id"], ["organizations.id"],
-            name="fk_invitations_organization_id_organizations", ondelete="CASCADE",
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.ForeignKeyConstraint(
-            ["role_id"], ["roles.id"],
-            name="fk_invitations_role_id_roles", ondelete="RESTRICT",
+            ["organization_id"],
+            ["organizations.id"],
+            name="fk_invitations_organization_id_organizations",
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["invited_by_user_id"], ["users.id"],
-            name="fk_invitations_invited_by_user_id_users", ondelete="SET NULL",
+            ["role_id"],
+            ["roles.id"],
+            name="fk_invitations_role_id_roles",
+            ondelete="RESTRICT",
+        ),
+        sa.ForeignKeyConstraint(
+            ["invited_by_user_id"],
+            ["users.id"],
+            name="fk_invitations_invited_by_user_id_users",
+            ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_invitations"),
         sa.UniqueConstraint("token_hash", name="uq_invitations_token_hash"),
@@ -196,14 +232,20 @@ def upgrade() -> None:
         sa.Column("severity", sa.String(16), nullable=False, server_default="info"),
         sa.Column("previous_hash", sa.String(64), nullable=True),
         sa.Column("current_hash", sa.String(64), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["organization_id"], ["organizations.id"],
-            name="fk_audit_logs_organization_id_organizations", ondelete="SET NULL",
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.ForeignKeyConstraint(
-            ["actor_user_id"], ["users.id"],
-            name="fk_audit_logs_actor_user_id_users", ondelete="SET NULL",
+            ["organization_id"],
+            ["organizations.id"],
+            name="fk_audit_logs_organization_id_organizations",
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
+            ["actor_user_id"],
+            ["users.id"],
+            name="fk_audit_logs_actor_user_id_users",
+            ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_audit_logs"),
     )
@@ -211,7 +253,9 @@ def upgrade() -> None:
     op.create_index("ix_audit_actor_time", "audit_logs", ["actor_user_id", "created_at"])
     op.create_index("ix_audit_action", "audit_logs", ["action"])
     op.create_index(
-        "ix_audit_severity", "audit_logs", ["severity"],
+        "ix_audit_severity",
+        "audit_logs",
+        ["severity"],
         postgresql_where=sa.text("severity IN ('warning','critical')"),
     )
 
@@ -227,13 +271,17 @@ def upgrade() -> None:
         sa.Column("aggregate_id", sa.String(128), nullable=False),
         sa.Column("event_type", sa.String(64), nullable=False),
         sa.Column("payload", postgresql.JSONB(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("publish_attempts", sa.Integer(), nullable=False, server_default="0"),
         sa.PrimaryKeyConstraint("id", name="pk_outbox_events"),
     )
     op.create_index(
-        "ix_outbox_unpublished", "outbox_events", ["created_at"],
+        "ix_outbox_unpublished",
+        "outbox_events",
+        ["created_at"],
         postgresql_where=sa.text("published_at IS NULL"),
     )
 
@@ -242,7 +290,9 @@ def upgrade() -> None:
         "processed_events",
         sa.Column("event_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("event_type", sa.String(64), nullable=False),
-        sa.Column("processed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "processed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("event_id", name="pk_processed_events"),
     )
 

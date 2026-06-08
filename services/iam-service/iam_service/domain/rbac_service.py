@@ -30,10 +30,10 @@ class RBACService:
         cache_key = self._key(user_id, organization_id)
         cached = await self.redis.get(cache_key)
         if cached:
-            # format: "<role_slug>|perm1,perm2,..."
+            # cached layout: role_slug, then a pipe, then comma-separated perms
             text = cached if isinstance(cached, str) else cached.decode()
-            role, _, perms = text.partition("|")
-            return (role or None), [p for p in perms.split(",") if p]
+            cached_role, _, perms = text.partition("|")
+            return (cached_role or None), [p for p in perms.split(",") if p]
 
         role, slugs = await self.memberships.permissions_for(organization_id, user_id)
         role_slug = role.slug if role else None

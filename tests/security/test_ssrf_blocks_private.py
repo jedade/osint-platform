@@ -32,9 +32,9 @@ pytestmark = pytest.mark.security
         "https://172.16.0.1/",
         "https://169.254.169.254/latest/meta-data/",  # AWS / GCP / Azure metadata
         "https://169.254.1.1/",
-        "https://100.64.0.1/",                        # CGNAT
-        "https://[fc00::1]/",                         # IPv6 ULA
-        "https://[fe80::1]/",                         # IPv6 link-local
+        "https://100.64.0.1/",  # CGNAT
+        "https://[fc00::1]/",  # IPv6 ULA
+        "https://[fe80::1]/",  # IPv6 link-local
     ],
 )
 def test_private_or_reserved_ip_rejected(url: str) -> None:
@@ -45,12 +45,12 @@ def test_private_or_reserved_ip_rejected(url: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "http://example.com/",        # plain HTTP not allowed
+        "http://example.com/",  # plain HTTP not allowed
         "ftp://example.com/",
         "file:///etc/passwd",
         "gopher://example.com/",
         "data:text/plain,boom",
-        "javascript:alert(1)",        # NOT a valid URL form but the validator should not blow up
+        "javascript:alert(1)",  # NOT a valid URL form but the validator should not blow up
     ],
 )
 def test_bad_scheme_rejected(url: str) -> None:

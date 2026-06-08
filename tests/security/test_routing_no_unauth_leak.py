@@ -15,7 +15,6 @@ for p in (_ROOT / "libs" / "osint-common", _ROOT / "services" / "api-gateway"):
         sys.path.insert(0, str(p))
 
 import pytest
-
 from api_gateway.routing import ROUTES, match
 
 pytestmark = pytest.mark.security

@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends
 
 from osint_common.authz import assert_org_member
 from osint_common.errors import NotFoundError
-
 from osint_orchestrator.deps import (
     AuthCtxDep,
     get_scan_scores_repo,

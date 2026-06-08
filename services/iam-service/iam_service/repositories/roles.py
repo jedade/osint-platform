@@ -32,12 +32,14 @@ class RoleRepository:
         )
         return list((await self._s.execute(stmt)).scalars().all())
 
-    async def create_system(
-        self, *, slug: str, name: str, description: str | None = None
-    ) -> Role:
+    async def create_system(self, *, slug: str, name: str, description: str | None = None) -> Role:
         row = Role(
-            id=uuid4(), organization_id=None, slug=slug, name=name,
-            description=description, is_system=True,
+            id=uuid4(),
+            organization_id=None,
+            slug=slug,
+            name=name,
+            description=description,
+            is_system=True,
         )
         self._s.add(row)
         await self._s.flush()
@@ -52,8 +54,12 @@ class RoleRepository:
         description: str | None = None,
     ) -> Role:
         row = Role(
-            id=uuid4(), organization_id=organization_id, slug=slug, name=name,
-            description=description, is_system=False,
+            id=uuid4(),
+            organization_id=organization_id,
+            slug=slug,
+            name=name,
+            description=description,
+            is_system=False,
         )
         self._s.add(row)
         await self._s.flush()

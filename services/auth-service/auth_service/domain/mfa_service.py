@@ -21,13 +21,12 @@ import hashlib
 import hmac
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
-
-from osint_common.errors import AuthenticationError
+from datetime import UTC, datetime
 
 from auth_service.config import Settings
 from auth_service.db.models import MFAChallenge
 from auth_service.repositories.mfa_challenges import MFAChallengeRepository
+from osint_common.errors import AuthenticationError
 
 
 def _hash_code(code: str) -> str:
@@ -39,7 +38,7 @@ def _verify_code(code: str, stored_hash: str) -> bool:
 
 
 def _generate_code(digits: int = 6) -> str:
-    upper = 10 ** digits
+    upper = 10**digits
     return f"{secrets.randbelow(upper):0{digits}d}"
 
 
@@ -94,7 +93,7 @@ class MFAService:
             _verify_code("000000", _DUMMY_HASH)
             raise AuthenticationError("invalid mfa code")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if challenge.consumed_at is not None:
             raise AuthenticationError("mfa challenge already consumed")
         if challenge.expires_at < now:

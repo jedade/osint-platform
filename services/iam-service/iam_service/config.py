@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 from enum import StrEnum
 from functools import lru_cache
-
 from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator

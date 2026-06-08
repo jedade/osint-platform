@@ -14,13 +14,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
-from osint_common.authz import (
-    assert_aal_sufficient,
-    assert_org_member,
-    assert_recent_full_auth,
-)
-from osint_common.auth.context import AAL
-
 from iam_service.deps import (
     AuthCtxDep,
     client_ip,
@@ -38,6 +31,12 @@ from iam_service.dtos.policy import (
     PolicyStatusDTO,
 )
 from iam_service.email.sender import EmailSender
+from osint_common.auth.context import AAL
+from osint_common.authz import (
+    assert_aal_sufficient,
+    assert_org_member,
+    assert_recent_full_auth,
+)
 
 router = APIRouter(prefix="/orgs/{org_id}/policy", tags=["Policy & onboarding"])
 
@@ -55,6 +54,7 @@ async def policy_status(
     assert_org_member(ctx, org_id)
     from iam_service.repositories.organizations import OrganizationRepository
     from osint_common.errors import NotFoundError
+
     org = await OrganizationRepository(request.state.db).get(org_id)
     if org is None or org.deleted_at is not None:
         raise NotFoundError("organization")
@@ -120,7 +120,9 @@ async def request_policy_otp(
     )
     return PolicySignRequestResponse(
         challenge_id=issued.challenge_id,
-        expires_in=int((issued.expires_at - issued.expires_at.replace(microsecond=0)).total_seconds())
+        expires_in=int(
+            (issued.expires_at - issued.expires_at.replace(microsecond=0)).total_seconds()
+        )
         or 600,
     )
 

@@ -8,7 +8,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 _OrgType = Literal["personal", "company", "team", "association", "nonprofit", "government"]
 _OrgSize = Literal["1", "2-10", "11-50", "51-200", "201-1000", "1001+"]
 

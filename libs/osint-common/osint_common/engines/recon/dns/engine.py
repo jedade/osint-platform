@@ -20,7 +20,7 @@ out the fields actually consumed by reporting:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 from osint_common.engines.base import (
@@ -50,9 +50,7 @@ class DnsEngine:
     requires_at_least: ClassVar[int] = 1
     timeout_seconds: ClassVar[float] = 30.0
 
-    async def normalize(
-        self, tool_results: list[ToolResult], target: TargetRef
-    ) -> EngineOutput:
+    async def normalize(self, tool_results: list[ToolResult], target: TargetRef) -> EngineOutput:
         # (type, normalized_value_lower) -> list[tool_slug]
         concordance_raw: dict[tuple[str, str], list[str]] = {}
         # (type, normalized_value_lower) -> canonical (type, value, ttl)
@@ -88,13 +86,10 @@ class DnsEngine:
                         existing["ttl"] = new_ttl
 
         records = [DnsRecord(**r) for r in canonical.values()]
-        txt_analysis = [
-            _parse_txt(r.value) for r in records if r.type == "TXT"
-        ]
+        txt_analysis = [_parse_txt(r.value) for r in records if r.type == "TXT"]
 
         concordance = {
-            f"{rtype}:{rvalue}": slugs
-            for (rtype, rvalue), slugs in concordance_raw.items()
+            f"{rtype}:{rvalue}": slugs for (rtype, rvalue), slugs in concordance_raw.items()
         }
 
         per_tool_attribution: dict[str, list[str]] = {
@@ -105,7 +100,7 @@ class DnsEngine:
             target=target.value,
             records=records,
             txt_analysis=txt_analysis,
-            queried_at=datetime.now(timezone.utc),
+            queried_at=datetime.now(UTC),
             resolvers_used=resolvers_used,
             concordance=concordance,
         )

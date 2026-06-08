@@ -25,7 +25,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v3
       - run: uv python install 3.12
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
 
       - name: bandit
         run: |
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
       - run: uv python install 3.12
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-packages
 
       - name: pip-audit
         run: uv run pip-audit --strict || true
@@ -80,7 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: trivy fs scan
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.30.0
         with:
           scan-type: fs
           scan-ref: .

@@ -52,7 +52,9 @@ def configure_logging(
 
     structlog.configure(
         processors=processors,
-        wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, level.upper(), logging.INFO)),
+        wrapper_class=structlog.make_filtering_bound_logger(
+            getattr(logging, level.upper(), logging.INFO)
+        ),
         cache_logger_on_first_use=True,
     )
 
@@ -61,6 +63,7 @@ def _add_service(name: str) -> Any:
     def processor(_logger: Any, _method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
         event_dict.setdefault("service", name)
         return event_dict
+
     return processor
 
 

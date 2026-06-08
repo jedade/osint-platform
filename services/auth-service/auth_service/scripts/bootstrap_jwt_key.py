@@ -14,9 +14,9 @@ import asyncio
 
 import structlog
 
+from auth_service.config import get_settings
 from auth_service.db.session import SessionFactory
 from auth_service.domain.jwt_service import JWTService
-from auth_service.config import get_settings
 from auth_service.repositories.jwt_keys import JWTKeyRepository
 
 logger = structlog.get_logger(__name__)
@@ -33,7 +33,9 @@ async def run() -> None:
         service = JWTService(settings=settings, keys_repo=repo)
         key = await service.generate_and_store_new_key()
         await session.commit()
-        print(f"✓ Generated first JWT signing key (kid={key.kid}, expires_at={key.expires_at.isoformat()})")
+        print(
+            f"✓ Generated first JWT signing key (kid={key.kid}, expires_at={key.expires_at.isoformat()})"
+        )
 
 
 if __name__ == "__main__":

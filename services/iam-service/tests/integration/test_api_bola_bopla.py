@@ -5,7 +5,6 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-
 from iam_service.config import get_settings
 from iam_service.db.session import SessionFactory
 from iam_service.domain.audit_service import AuditService
@@ -33,8 +32,11 @@ async def _provision(email: str, full_name: str = "X") -> tuple[str, str]:
             audit=AuditService(AuditLogRepository(session)),
         )
         await svc.handle_user_registered(
-            event_id=uuid4(), user_id=user_id,
-            email=email, full_name=full_name, organization_name=f"{full_name}'s Org",
+            event_id=uuid4(),
+            user_id=user_id,
+            email=email,
+            full_name=full_name,
+            organization_name=f"{full_name}'s Org",
         )
         await session.commit()
         memberships = await MembershipRepository(session).list_orgs_for_user(user_id)
@@ -42,7 +44,9 @@ async def _provision(email: str, full_name: str = "X") -> tuple[str, str]:
     return str(user_id), str(org_id)
 
 
-def _trust_headers_for(user_id: str, org_id: str, *, perms: str = "users:read,org:read,org:update") -> dict[str, str]:
+def _trust_headers_for(
+    user_id: str, org_id: str, *, perms: str = "users:read,org:read,org:update"
+) -> dict[str, str]:
     """Synthesize the headers the api-gateway would inject."""
     return {
         "X-User-Id": user_id,

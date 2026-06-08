@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from typing import Annotated
 from uuid import UUID
 
@@ -11,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from osint_common.auth.context import AAL, AuthContext
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.config import Settings, get_settings
 from osint_orchestrator.db.session import get_session
 from osint_orchestrator.repositories.chat_messages import ChatMessageRepository
@@ -23,7 +23,6 @@ from osint_orchestrator.repositories.scan_runs import ScanRunRepository
 from osint_orchestrator.repositories.scan_scores import ScanScoreRepository
 from osint_orchestrator.repositories.scans import ScanRepository
 from osint_orchestrator.repositories.targets import TargetRepository
-
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -109,16 +108,11 @@ async def auth_context(
     if not x_user_id or not x_user_email or not x_session_id or not x_jti:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="missing auth headers")
 
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc)
-    issued_at = (
-        datetime.fromtimestamp(int(x_issued_at), tz=timezone.utc)
-        if x_issued_at else now
-    )
-    expires_at = (
-        datetime.fromtimestamp(int(x_expires_at), tz=timezone.utc)
-        if x_expires_at else now
-    )
+    from datetime import datetime
+
+    now = datetime.now(UTC)
+    issued_at = datetime.fromtimestamp(int(x_issued_at), tz=UTC) if x_issued_at else now
+    expires_at = datetime.fromtimestamp(int(x_expires_at), tz=UTC) if x_expires_at else now
     return AuthContext(
         user_id=UUID(x_user_id),
         email=x_user_email,
@@ -153,6 +147,7 @@ async def require_policy_signed_orchestrator(
         return ctx
     if x_policy_signed.lower() not in ("true", "1", "yes"):
         from osint_common.errors import PolicySignatureRequiredError
+
         raise PolicySignatureRequiredError(needs_resign=False)
     return ctx
 

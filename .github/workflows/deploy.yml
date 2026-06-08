@@ -1,0 +1,130 @@
+# Déploiement — tourne après un merge sur main.
+#
+# Garde-fou : les deux jobs utilisent l'environment GitHub "production" qui exige
+# une approbation humaine (Settings > Environments > production > Required reviewers).
+# => L'agent prépare tout ; TU cliques pour déclencher le déploiement réel.
+#
+# Architecture cible (100 % free tier possible) :
+#   - Frontend (SPA React/Vite)  → Netlify
+#   - Backend (4 µservices + Postgres + Redis + Caddy) → VM "always free"
+#     (ex: Oracle Cloud Always Free) via docker compose over SSH.
+#
+# Secrets / variables GitHub à configurer (Settings > Secrets and variables > Actions) :
+#   Secrets :
+#     NETLIFY_AUTH_TOKEN   — token perso Netlify (User settings > Applications)
+#     NETLIFY_SITE_ID      — API ID du site Netlify
+#     VPS_HOST             — IP/hostname du serveur backend
+#     VPS_USER             — utilisateur SSH (ex: ubuntu)
+#     VPS_SSH_KEY          — clé privée SSH (format OpenSSH)
+#   Variables :
+#     BACKEND_API_URL      — URL publique de l'API (ex: https://api.mondomaine.com)
+#
+# Pré-requis serveur (one-time, voir deploy/PRODUCTION.md) :
+#   docker + compose installés, repo cloné dans ~/osint-platform, .env généré
+#   (./scripts/generate_secrets.sh) + complété (API_DOMAIN, ACME_EMAIL, SMTP_*,
+#   FRONTEND_ORIGIN, PLATFORM_ADMIN_EMAIL), DNS A record api.domaine → VPS.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  # ----------------------------------------------------------------------
+  # Frontend → Netlify
+  # ----------------------------------------------------------------------
+  deploy-frontend:
+    name: Frontend → Netlify
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Inject backend API URL into netlify.toml
+        run: |
+          test -n "${BACKEND_API_URL}" || { echo "::error::variable BACKEND_API_URL manquante"; exit 1; }
+          sed -i "s#__BACKEND_API_URL__#${BACKEND_API_URL}#g" netlify.toml
+        env:
+          BACKEND_API_URL: ${{ vars.BACKEND_API_URL }}
+
+      - name: Deploy to Netlify
+        id: deploy
+        run: |
+          npm i -g netlify-cli@17
+          url=$(netlify deploy --prod --dir=dist --json | python3 -c "import sys,json;print(json.load(sys.stdin)['deploy_url'])")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Déployé : $url"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+  # ----------------------------------------------------------------------
+  # Backend → VPS (docker compose over SSH)
+  # ----------------------------------------------------------------------
+  deploy-backend:
+    name: Backend → VPS (docker compose)
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.BACKEND_API_URL }}
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            cd ~/osint-platform
+            git fetch --all
+            git reset --hard origin/main
+            export COMPOSE="docker compose -f deploy/compose/docker-compose.prod.yml --env-file .env"
+            $COMPOSE pull || true
+            $COMPOSE up -d --build --remove-orphans
+            echo "→ Migrations + seed"
+            for svc in auth-service iam-service osint-orchestrator; do
+              $COMPOSE exec -T $svc alembic upgrade head
+            done
+            $COMPOSE exec -T auth-service python -m auth_service.scripts.bootstrap_jwt_key
+            $COMPOSE exec -T osint-orchestrator python -m osint_orchestrator.scripts.seed_engines
+            $COMPOSE exec -T iam-service python -m iam_service.scripts.seed_permissions
+            $COMPOSE exec -T iam-service python -m iam_service.scripts.seed_roles
+            docker image prune -f
+
+  # ----------------------------------------------------------------------
+  # Vérification post-déploiement
+  # ----------------------------------------------------------------------
+  smoke-test:
+    name: Smoke test post-déploiement
+    needs: [deploy-frontend, deploy-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test API
+        run: bash scripts/smoke-test.sh "${{ vars.BACKEND_API_URL }}/health"
+        # En cas d'échec : voir deploy/PRODUCTION.md pour le rollback
+        # (git reset --hard <tag précédent> + compose up sur le VPS).

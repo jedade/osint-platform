@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from auth_service.domain.mfa_service import _generate_code  # noqa: PLC2701
+from auth_service.domain.mfa_service import _generate_code
 
 
 def test_code_format() -> None:

@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, Request, status
 
 from osint_common.authz import assert_org_member, assert_permission
 from osint_common.errors import NotFoundError
-
 from osint_orchestrator.deps import (
     AuthCtxDep,
     PolicyCompliantCtxDep,

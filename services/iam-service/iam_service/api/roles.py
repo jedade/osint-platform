@@ -11,8 +11,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from osint_common.authz import assert_org_member, assert_permission
-
 from iam_service.deps import (
     AuthCtxDep,
     get_perms_repo,
@@ -21,6 +19,7 @@ from iam_service.deps import (
 from iam_service.dtos.role import PermissionDTO, RoleDTO
 from iam_service.repositories.permissions import PermissionRepository
 from iam_service.repositories.roles import RoleRepository
+from osint_common.authz import assert_org_member, assert_permission
 
 router = APIRouter(prefix="/orgs/{org_id}/roles", tags=["Roles & Permissions"])
 

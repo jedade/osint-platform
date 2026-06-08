@@ -14,13 +14,12 @@ import jwt
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict
 
-from osint_common.errors import AuthenticationError
-from osint_common.hmac import HMACVerifier, InvalidHMACError
-
 from auth_service.config import Settings
 from auth_service.deps import RedisDep, SettingsDep, get_jti_blacklist, get_jwt_service
 from auth_service.domain.jti_blacklist import JTIBlacklist
 from auth_service.domain.jwt_service import JWTService
+from osint_common.errors import AuthenticationError
+from osint_common.hmac import HMACVerifier, InvalidHMACError
 
 router = APIRouter(prefix="/internal", tags=["[internal]"], include_in_schema=False)
 
@@ -110,7 +109,9 @@ async def validate_token(
     x_signature: Annotated[str, Header(alias="X-Signature")],
 ) -> _ValidateResponse:
     await _verify_hmac(
-        request, settings, redis,
+        request,
+        settings,
+        redis,
         x_service_name=x_service_name,
         x_request_id=x_request_id,
         x_timestamp=x_timestamp,

@@ -15,13 +15,13 @@ for p in (_ROOT, _ROOT / "libs" / "osint-common", _ROOT / "services" / "iam-serv
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from tests._testing.containers import (  # noqa: E402
+from tests._testing.containers import (
     create_db_with_extensions,
     docker_available,
     postgres_container,  # noqa: F401
-    redis_container,     # noqa: F401
+    redis_container,  # noqa: F401
 )
-from tests._testing.keys import export_secret_env  # noqa: E402
+from tests._testing.keys import export_secret_env
 
 pytestmark = pytest.mark.integration
 
@@ -50,6 +50,7 @@ def _configure_env(postgres_container, redis_container) -> Iterator[None]:
     os.environ["ENABLE_DOCS"] = "true"
 
     from iam_service.config import get_settings
+
     get_settings.cache_clear()
     yield
 
@@ -70,6 +71,7 @@ def _apply_migrations(_configure_env) -> None:
     # Seed permissions + system roles
     from iam_service.scripts.seed_permissions import run as seed_perms
     from iam_service.scripts.seed_roles import run as seed_roles
+
     asyncio.run(seed_perms())
     asyncio.run(seed_roles())
 
@@ -77,7 +79,6 @@ def _apply_migrations(_configure_env) -> None:
 @pytest_asyncio.fixture
 async def app_client(_apply_migrations) -> AsyncGenerator:
     from httpx import ASGITransport, AsyncClient
-
     from iam_service.main import create_app
 
     app = create_app()
@@ -91,24 +92,24 @@ async def app_client(_apply_migrations) -> AsyncGenerator:
 async def _reset_state(_apply_migrations) -> AsyncGenerator[None, None]:
     yield
     # Truncate tenant-data tables; keep seeded permissions + system roles.
+    from iam_service.db.session import engine
     from sqlalchemy import text
 
-    from iam_service.db.session import engine
-
     async with engine.begin() as conn:
-        await conn.execute(text("""
+        await conn.execute(
+            text("""
             TRUNCATE TABLE
                 outbox_events, processed_events,
                 invitations, organization_memberships,
                 audit_logs, organizations, users
             RESTART IDENTITY CASCADE
-        """))
-        await conn.execute(text(
-            "DELETE FROM roles WHERE is_system = FALSE"
-        ))
+        """)
+        )
+        await conn.execute(text("DELETE FROM roles WHERE is_system = FALSE"))
 
-    from redis.asyncio import Redis
     from iam_service.config import get_settings
+    from redis.asyncio import Redis
+
     r = Redis.from_url(get_settings().redis_url, decode_responses=True)
     try:
         await r.flushdb()

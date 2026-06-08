@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
-
-from osint_common.logging import configure_logging, get_logger
-from osint_common.telemetry import setup_telemetry
 
 from iam_service import exception_handlers
 from iam_service.api import (
@@ -36,6 +33,8 @@ from iam_service.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from osint_common.logging import configure_logging, get_logger
+from osint_common.telemetry import setup_telemetry
 
 logger = get_logger(__name__)
 
@@ -68,10 +67,8 @@ async def lifespan(app: FastAPI):
         publisher_task.cancel()
         deletion_task.cancel()
         for task in (consumer_task, publisher_task, deletion_task):
-            try:
+            with suppress(asyncio.CancelledError):
                 await task
-            except asyncio.CancelledError:
-                pass
         await app.state.redis.aclose()
         logger.info("iam_service_stopped")
 

@@ -24,7 +24,9 @@ async def run() -> None:
         existing_slugs = {p.slug for p in await repo.list_all()}
         for perm in PERMISSIONS:
             await repo.upsert(
-                slug=perm.slug, category=perm.category, description=perm.description,
+                slug=perm.slug,
+                category=perm.category,
+                description=perm.description,
             )
             if perm.slug in existing_slugs:
                 updated += 1

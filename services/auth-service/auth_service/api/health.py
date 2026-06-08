@@ -5,9 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Response
 from sqlalchemy import text
 
-from osint_common.telemetry import metrics_endpoint
-
 from auth_service.deps import RedisDep, SessionDep
+from osint_common.telemetry import metrics_endpoint
 
 router = APIRouter(tags=["Health & Monitoring"])
 

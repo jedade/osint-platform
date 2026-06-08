@@ -22,7 +22,6 @@ from redis.asyncio import Redis
 
 from osint_common.llm.base import LLMError
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.db.models import Scan, ScanRun, Target
 from osint_orchestrator.domain.fallback_report import (
     FALLBACK_MODEL,
@@ -59,6 +58,7 @@ class ReportLLMOutput(BaseModel):
     `min_length=1` (not 10/80) so a tersely-correct response isn't rejected
     when the schema is the only thing wrong with it.
     """
+
     model_config = ConfigDict(extra="ignore")
     # exec_summary_md is the MANAGER view (150-300 words plain language).
     # Capped generously so the model can give exec context + asks.
@@ -99,13 +99,15 @@ def _extract_citations(body_md: str, ctx: SanitizedContext) -> list[dict]:
         target = ctx.source_map.get(marker)
         if target is None:
             continue
-        out.append({
-            "marker": marker,
-            "source_type": target.source_type,
-            "source_id": target.source_id,
-            "label": target.label,
-            "url": target.url,
-        })
+        out.append(
+            {
+                "marker": marker,
+                "source_type": target.source_type,
+                "source_id": target.source_id,
+                "label": target.label,
+                "url": target.url,
+            }
+        )
     return out
 
 
@@ -148,7 +150,7 @@ async def _fetch_web_refs(
             redis=redis,
             max_results=3,
         )
-    except Exception:  # noqa: BLE001 — never block report on web search
+    except Exception:
         logger.exception("web_search_unexpected_error")
         return []
 
@@ -212,7 +214,9 @@ class ReportService:
             # otherwise the user is stuck in polling-loop hell.
             logger.info("report_skipped_no_data_using_stub", scan_id=str(scan.id))
             return await self._persist_no_data_stub(
-                target=target, scan=scan, runs=runs,
+                target=target,
+                scan=scan,
+                runs=runs,
             )
 
         # 4. Call the LLM.
@@ -233,7 +237,9 @@ class ReportService:
             # partial parse as an LLM failure so we go through the fallback
             # path rather than crashing.
             parsed_check: ReportLLMOutput = resp.parsed
-            if not getattr(parsed_check, "body_md", None) or not getattr(parsed_check, "exec_summary_md", None):
+            if not getattr(parsed_check, "body_md", None) or not getattr(
+                parsed_check, "exec_summary_md", None
+            ):
                 raise LLMError(
                     f"{resp.provider}: provider returned an empty/partial response",
                 )
@@ -248,14 +254,18 @@ class ReportService:
                 error=str(e),
             )
             return await self._persist_fallback(
-                target=target, scan=scan, knowledge=knowledge, runs=runs,
+                target=target,
+                scan=scan,
+                knowledge=knowledge,
+                runs=runs,
             )
 
         parsed: ReportLLMOutput = resp.parsed
         citations = _extract_citations(parsed.body_md, ctx)
         # The exec summary may also carry citations — fold them in.
         citations += [
-            c for c in _extract_citations(parsed.exec_summary_md, ctx)
+            c
+            for c in _extract_citations(parsed.exec_summary_md, ctx)
             if c["marker"] not in {x["marker"] for x in citations}
         ]
 
@@ -324,8 +334,7 @@ class ReportService:
         lines.append("")
         lines.append("## Pistes")
         lines.append(
-            "- Vérifie l'onglet **Aperçu** pour le message d'erreur exact "
-            "de chaque moteur.",
+            "- Vérifie l'onglet **Aperçu** pour le message d'erreur exact de chaque moteur.",
         )
         lines.append(
             "- Si tous les moteurs ont échoué : problème réseau côté plateforme, "
@@ -371,7 +380,9 @@ class ReportService:
         we're running on fallback in production."""
         score = compute_score(knowledge)
         fb = build_fallback_report(
-            target_value=target.value, knowledge=knowledge, score=score,
+            target_value=target.value,
+            knowledge=knowledge,
+            score=score,
             runs=runs,
         )
         await self._repo.upsert(

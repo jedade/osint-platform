@@ -30,6 +30,7 @@ class ChatSendRequest(BaseModel):
 
 class ChatSendResponse(BaseModel):
     """Returns BOTH messages so the SPA can append without a second GET."""
+
     model_config = ConfigDict(extra="forbid")
     user_message: ChatMessageDTO
     assistant_message: ChatMessageDTO

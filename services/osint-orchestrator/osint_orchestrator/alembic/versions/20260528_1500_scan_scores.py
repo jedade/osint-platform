@@ -7,6 +7,7 @@ Revision ID: 20260528_1500
 Revises: 20260528_0900
 Create Date: 2026-05-28 15:00:00.000000
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -33,13 +34,32 @@ def upgrade() -> None:
         # 'A+' | 'A' | 'B' | 'C' | 'D' | 'F'
         sa.Column("grade", sa.String(2), nullable=False),
         # Per-category breakdown: { "mail": {score: 75, signals: [...]}, ... }
-        sa.Column("breakdown_json", postgresql.JSONB(), nullable=False, server_default=sa.text("'{}'::jsonb")),
+        sa.Column(
+            "breakdown_json",
+            postgresql.JSONB(),
+            nullable=False,
+            server_default=sa.text("'{}'::jsonb"),
+        ),
         # Signals deducted from: [{"id":"dmarc.p_none","severity":"high","penalty":15,"topic":"dmarc"}]
-        sa.Column("penalties_json", postgresql.JSONB(), nullable=False, server_default=sa.text("'[]'::jsonb")),
+        sa.Column(
+            "penalties_json",
+            postgresql.JSONB(),
+            nullable=False,
+            server_default=sa.text("'[]'::jsonb"),
+        ),
         sa.Column("rubric_version", sa.String(16), nullable=False, server_default=sa.text("'v1'")),
-        sa.Column("computed_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.ForeignKeyConstraint(["scan_id"], ["scans.id"], name="fk_scan_scores_scan_id_scans", ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["target_id"], ["targets.id"], name="fk_scan_scores_target_id_targets", ondelete="CASCADE"),
+        sa.Column(
+            "computed_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.ForeignKeyConstraint(
+            ["scan_id"], ["scans.id"], name="fk_scan_scores_scan_id_scans", ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["target_id"],
+            ["targets.id"],
+            name="fk_scan_scores_target_id_targets",
+            ondelete="CASCADE",
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_scan_scores"),
         sa.UniqueConstraint("scan_id", name="uq_scan_scores_scan_id"),
     )

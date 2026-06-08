@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from osint_common.events import EventEnvelope
-
 from iam_service.db.models import OutboxEvent
+from osint_common.events import EventEnvelope
 
 
 class OutboxRepository:
@@ -40,7 +39,7 @@ class OutboxRepository:
         await self._s.execute(
             update(OutboxEvent)
             .where(OutboxEvent.id == outbox_id)
-            .values(published_at=datetime.now(timezone.utc))
+            .values(published_at=datetime.now(UTC))
         )
 
     async def increment_attempts(self, outbox_id: int) -> None:

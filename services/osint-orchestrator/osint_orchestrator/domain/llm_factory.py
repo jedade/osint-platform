@@ -18,7 +18,6 @@ from osint_common.llm.providers.groq import GroqClient
 from osint_common.llm.providers.mistral import MistralClient
 from osint_common.llm.providers.stub import StubLLMClient
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.config import Settings
 
 _PROVIDER_FACTORIES: dict[str, type[LLMClient]] = {

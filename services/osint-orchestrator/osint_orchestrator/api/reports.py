@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from osint_common.authz import assert_org_member, assert_permission
 from osint_common.errors import NotFoundError
-
 from osint_orchestrator.deps import (
     AuthCtxDep,
     LLMRouterDep,
@@ -127,8 +126,12 @@ async def regenerate_report(
     # Pass a fresh httpx client + redis so the report can pull live web refs.
     async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as http:
         await service.generate(
-            target=target, scan=scan, runs=runs,
-            org_id=str(org_id), http=http, redis=redis,
+            target=target,
+            scan=scan,
+            runs=runs,
+            org_id=str(org_id),
+            http=http,
+            redis=redis,
         )
     # service.generate() now always persists SOMETHING — either the LLM
     # response, the knowledge-based fallback, or the no-data stub. So we

@@ -18,11 +18,9 @@ import httpx
 import jwt
 import structlog
 from jwt import PyJWKSet
-from jwt.algorithms import RSAAlgorithm
-
-from osint_common.errors import AuthenticationError
 
 from api_gateway.config import Settings
+from osint_common.errors import AuthenticationError
 
 logger = structlog.get_logger(__name__)
 
@@ -62,7 +60,7 @@ class JWKSValidator:
         # `jwt.decode(...)`, so no re-import via `RSAAlgorithm.from_jwk` is
         # needed — and indeed that path crashes ("RSAPublicKey has no
         # attribute 'export'") on cryptography ≥ 43.
-        self._cache.keys_by_kid = {j.key_id: j.key for j in jwks.keys}
+        self._cache.keys_by_kid = {j.key_id: j.key for j in jwks.keys if j.key_id}
         self._cache.fetched_at = time.time()
         logger.info("jwks_refreshed", kids=list(self._cache.keys_by_kid.keys()))
 

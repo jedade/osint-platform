@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
-
 from iam_service.dtos.organization import OrganizationCreateRequest, OrganizationUpdateRequest
 from iam_service.dtos.user import UserUpdateRequest
+from pydantic import ValidationError
 
 
 def test_user_update_rejects_is_platform_admin() -> None:

@@ -7,7 +7,7 @@ presented again, the ENTIRE family is revoked (theft detection).
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -47,7 +47,7 @@ class RefreshTokenRepository:
             user_agent=user_agent,
             ip_address=ip,
             aal=aal,
-            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
+            expires_at=datetime.now(UTC) + timedelta(seconds=ttl_seconds),
         )
         self._s.add(row)
         await self._s.flush()
@@ -64,7 +64,7 @@ class RefreshTokenRepository:
             update(RefreshToken)
             .where(RefreshToken.id == token_id, RefreshToken.revoked_at.is_(None))
             .values(
-                revoked_at=datetime.now(timezone.utc),
+                revoked_at=datetime.now(UTC),
                 revoked_reason=reason,
                 replaced_by_id=replaced_by_id,
             )
@@ -74,7 +74,7 @@ class RefreshTokenRepository:
         result = await self._s.execute(
             update(RefreshToken)
             .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=datetime.now(timezone.utc), revoked_reason=reason)
+            .values(revoked_at=datetime.now(UTC), revoked_reason=reason)
             .returning(RefreshToken.id)
         )
         return len(result.fetchall())
@@ -83,7 +83,7 @@ class RefreshTokenRepository:
         result = await self._s.execute(
             update(RefreshToken)
             .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=datetime.now(timezone.utc), revoked_reason=reason)
+            .values(revoked_at=datetime.now(UTC), revoked_reason=reason)
             .returning(RefreshToken.id)
         )
         return len(result.fetchall())

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from uuid import uuid4
 
 from iam_service.repositories.audit_logs import compute_current_hash
@@ -40,17 +39,17 @@ def test_hash_is_deterministic_for_same_input() -> None:
 
 
 def test_hash_changes_when_previous_changes() -> None:
-    args = dict(
-        organization_id=uuid4(),
-        actor_user_id=uuid4(),
-        actor_type="user",
-        action="user.deleted",
-        target_type="user",
-        target_id="abc",
-        metadata={"key": "value"},
-        severity="info",
-        created_at_iso="2026-05-25T12:00:00+00:00",
-    )
+    args = {
+        "organization_id": uuid4(),
+        "actor_user_id": uuid4(),
+        "actor_type": "user",
+        "action": "user.deleted",
+        "target_type": "user",
+        "target_id": "abc",
+        "metadata": {"key": "value"},
+        "severity": "info",
+        "created_at_iso": "2026-05-25T12:00:00+00:00",
+    }
     h1 = compute_current_hash(previous_hash=None, **args)
     h2 = compute_current_hash(previous_hash="a" * 64, **args)
     h3 = compute_current_hash(previous_hash="b" * 64, **args)

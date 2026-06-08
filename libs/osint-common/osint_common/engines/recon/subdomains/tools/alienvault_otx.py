@@ -18,7 +18,7 @@ tier as on a paid OTX account.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import ClassVar
 
 from osint_common.engines.base import (
@@ -90,7 +90,7 @@ class AlienVaultOTXTool:
                 )
             body_bytes = resp.content
             body = resp.json()
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             soft_errors.append(f"otx fetch failed: {type(e).__name__}")
             return ToolResult(
                 normalized={"subdomains": []},
@@ -103,7 +103,7 @@ class AlienVaultOTXTool:
         raw_sources = [
             RawSource(
                 tool_slug=self.slug,
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
                 content_type="application/json",
                 content=body_bytes[:max_raw],
                 citation_label=f"otx:{domain}",
@@ -115,7 +115,7 @@ class AlienVaultOTXTool:
         target_suffix = "." + domain
         subdomains: dict[str, dict[str, str]] = {}
         for entry in entries:
-            host = ((entry.get("hostname") or "")).strip().lower().rstrip(".")
+            host = (entry.get("hostname") or "").strip().lower().rstrip(".")
             if not host:
                 continue
             if host != domain and not host.endswith(target_suffix):

@@ -22,7 +22,7 @@ Caveats:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import ClassVar
 
 from osint_common.engines.base import (
@@ -82,7 +82,7 @@ class CrtShTool:
                 )
             body_bytes = resp.content
             entries = resp.json()  # list of dicts
-        except Exception as e:  # noqa: BLE001 — boundary, surface as soft error
+        except Exception as e:
             soft_errors.append(f"crt.sh fetch failed: {type(e).__name__}")
             return ToolResult(
                 normalized={"subdomains": []},
@@ -99,7 +99,7 @@ class CrtShTool:
         raw_sources.append(
             RawSource(
                 tool_slug=self.slug,
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
                 content_type="application/json",
                 content=clipped,
                 citation_label=f"crt.sh:{domain}",

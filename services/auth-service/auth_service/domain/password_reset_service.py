@@ -8,12 +8,7 @@ hidden from the client.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-
-from osint_common.crypto import random_token, sha256_hex
-from osint_common.errors import AuthenticationError, ValidationError
-from osint_common.events import EventEnvelope, EventType
-from osint_common.validators.password import PasswordPolicy, check_password
+from datetime import UTC, datetime
 
 from auth_service.config import Settings
 from auth_service.domain.hibp_breach_checker import HIBPBreachChecker
@@ -22,6 +17,10 @@ from auth_service.domain.session_service import SessionService
 from auth_service.repositories.credentials import CredentialsRepository
 from auth_service.repositories.outbox import OutboxRepository
 from auth_service.repositories.password_resets import PasswordResetRepository
+from osint_common.crypto import random_token, sha256_hex
+from osint_common.errors import AuthenticationError, ValidationError
+from osint_common.events import EventEnvelope, EventType
+from osint_common.validators.password import PasswordPolicy, check_password
 
 
 @dataclass(slots=True)
@@ -68,7 +67,7 @@ class PasswordResetService:
         row = await self.reset_repo.get_by_hash(sha256_hex(token))
         if row is None or row.used_at is not None:
             raise AuthenticationError("invalid or used reset token")
-        if row.expires_at < datetime.now(timezone.utc):
+        if row.expires_at < datetime.now(UTC):
             raise AuthenticationError("reset token expired")
 
         creds = await self.creds_repo.get_by_user_id(row.user_id)
@@ -94,9 +93,7 @@ class PasswordResetService:
         await self.reset_repo.consume(row.id)
 
         # Force log-out everywhere (sessions + refresh tokens)
-        await self.session_service.revoke_all_for_user(
-            row.user_id, reason="password_changed"
-        )
+        await self.session_service.revoke_all_for_user(row.user_id, reason="password_changed")
 
         await self.outbox_repo.append(
             EventEnvelope(

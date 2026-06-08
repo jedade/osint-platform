@@ -5,14 +5,12 @@ from __future__ import annotations
 import base64
 import json
 import time
-from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import jwt
 import pytest
-from sqlalchemy import text
-
 from auth_service.db.session import engine
+from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
 

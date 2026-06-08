@@ -22,7 +22,7 @@ Security notes (ASVS V16):
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
@@ -87,7 +87,7 @@ class ErrorResponse(BaseModel):
     message: str
     details: dict[str, Any] = Field(default_factory=dict)
     request_id: UUID = Field(default_factory=uuid4)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     docs_url: str | None = None
 
 
@@ -179,9 +179,7 @@ class PolicySignatureRequiredError(DomainError):
         current_version: str | None = None,
         signed_version: str | None = None,
     ) -> None:
-        self.code = (
-            ErrorCode.POLICY_NEEDS_RESIGN if needs_resign else ErrorCode.POLICY_NOT_SIGNED
-        )
+        self.code = ErrorCode.POLICY_NEEDS_RESIGN if needs_resign else ErrorCode.POLICY_NOT_SIGNED
         details: dict[str, Any] = {}
         if current_version:
             details["current_policy_version"] = current_version
