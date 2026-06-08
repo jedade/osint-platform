@@ -1,0 +1,88 @@
+{% extends "_layout.html" %}
+
+{% block preheader %}{% if lang == 'en' %}Your OSINTIA account is now active. Start your first investigation.{% else %}Votre compte OSINTIA est activé. Lancez votre première investigation.{% endif %}{% endblock %}
+
+{% block content %}
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#0891b2;margin-bottom:14px;">
+    {% if lang == 'en' %}Account activated{% else %}Compte activé{% endif %}
+  </div>
+
+  <h1 class="hero-title text-primary" style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:400;letter-spacing:-0.02em;line-height:1.2;color:#0f172a;">
+    {% if lang == 'en' %}
+      Welcome to OSINTIA,<br><em style="color:#0891b2;">{{ full_name | default('investigator') }}.</em>
+    {% else %}
+      Bienvenue dans OSINTIA,<br><em style="color:#0891b2;">{{ full_name | default('') }}.</em>
+    {% endif %}
+  </h1>
+
+  <p class="text-muted" style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
+    {% if lang == 'en' %}
+      Your account is now active. You can sign in and start orchestrating the 47 passive OSINT engines on any target you&rsquo;re authorized to investigate &mdash; with an AI teammate that grounds every claim in raw sources.
+    {% else %}
+      Votre compte est désormais actif. Vous pouvez vous connecter et orchestrer les 47 moteurs OSINT passifs sur n&rsquo;importe quelle cible que vous êtes autorisé à investiguer &mdash; accompagné d&rsquo;un coéquipier IA qui ancre chaque affirmation sur les sources brutes.
+    {% endif %}
+  </p>
+
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px;">
+    <tr>
+      <td align="center" bgcolor="#2563eb" style="border-radius:8px;background:linear-gradient(135deg,#2563eb 0%,#0891b2 100%);">
+        <a class="btn-primary" href="{{ login_url }}"
+           style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;border:1px solid transparent;">
+          {% if lang == 'en' %}Sign in to my dashboard{% else %}Accéder à mon dashboard{% endif %} &rarr;
+        </a>
+      </td>
+    </tr>
+  </table>
+
+  <hr class="divider" style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;">
+
+  {# 3-step "next steps" mini list — visual rhythm in the inbox #}
+  <p class="text-faint" style="margin:0 0 14px;font-size:11px;line-height:1.5;color:#0891b2;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">
+    {% if lang == 'en' %}Next steps{% else %}Pour bien démarrer{% endif %}
+  </p>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+    <tr>
+      <td valign="top" width="28" style="padding:6px 12px 6px 0;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:#0891b2;">01</td>
+      <td valign="top" style="padding:6px 0;font-size:13.5px;line-height:1.55;color:#0f172a;" class="text-primary">
+        {% if lang == 'en' %}
+          <strong>Pick your plan.</strong> Community (free, AGPL self-host), Team or Enterprise. You can upgrade later.
+        {% else %}
+          <strong>Choisissez votre formule.</strong> Community (gratuit, AGPL self-host), Team ou Enterprise. Vous pourrez changer à tout moment.
+        {% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td valign="top" width="28" style="padding:6px 12px 6px 0;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:#0891b2;">02</td>
+      <td valign="top" style="padding:6px 0;font-size:13.5px;line-height:1.55;color:#0f172a;" class="text-primary">
+        {% if lang == 'en' %}
+          <strong>Sign the acceptable-use policy.</strong> A one-time charter to confirm you only investigate authorized assets.
+        {% else %}
+          <strong>Signez la charte d&rsquo;usage acceptable.</strong> Engagement unique pour confirmer que vous n&rsquo;investiguez que des actifs autorisés.
+        {% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td valign="top" width="28" style="padding:6px 12px 6px 0;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:#0891b2;">03</td>
+      <td valign="top" style="padding:6px 0;font-size:13.5px;line-height:1.55;color:#0f172a;" class="text-primary">
+        {% if lang == 'en' %}
+          <strong>Run your first scan.</strong> Pick a domain, IP, or email and OSINTIA orchestrates 47 passive engines in parallel &mdash; ETA ~3 min.
+        {% else %}
+          <strong>Lancez votre premier scan.</strong> Choisissez un domaine, une IP ou un email : OSINTIA orchestre 47 moteurs passifs en parallèle &mdash; ETA ~3 min.
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <hr class="divider" style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;">
+
+  <p class="text-faint" style="margin:0;font-size:12.5px;line-height:1.6;color:#6b7280;">
+    {% if lang == 'en' %}
+      Need help getting started? Reply to this email or check the docs at
+      <a href="{{ public_url }}/api/scalar" style="color:#0891b2;">{{ public_url }}/api/scalar</a>.
+    {% else %}
+      Besoin d&rsquo;aide pour démarrer ? Répondez à cet email ou consultez la doc sur
+      <a href="{{ public_url }}/api/scalar" style="color:#0891b2;">{{ public_url }}/api/scalar</a>.
+    {% endif %}
+  </p>
+{% endblock %}

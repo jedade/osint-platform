@@ -1,0 +1,23 @@
+                    GNU AFFERO GENERAL PUBLIC LICENSE
+                       Version 3, 19 November 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies of this
+ license document, but changing it is not allowed.
+
+This project is licensed under the GNU Affero General Public License
+version 3 (AGPL-3.0). The full license text is available at:
+https://www.gnu.org/licenses/agpl-3.0.txt
+
+Summary (NOT a substitute for the full text):
+- You may use, modify, and distribute this software.
+- If you run a modified version on a server accessible to others over a
+  network, you must make the modified source code available to those users.
+- All derivative works must also be released under AGPL-3.0.
+
+Commercial alternatives:
+- The core platform is AGPL-3.0.
+- Some optional modules will be released under a separate commercial license.
+  Contact: licensing@osint-platform.com
+
+Copyright (c) 2025 OSINT Platform Contributors

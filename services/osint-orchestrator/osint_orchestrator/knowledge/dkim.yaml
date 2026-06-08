@@ -1,0 +1,33 @@
+# DKIM — DomainKeys Identified Mail
+id: dkim
+title: DKIM
+applies_to:
+  txt_kinds: [dkim]
+short_fr: |
+  Signature cryptographique des mails sortants. La clé publique est
+  publiée sous `<selector>._domainkey.<domain>` ; chaque MTA signe avec
+  la clé privée correspondante.
+short_en: |
+  Cryptographic signature on outbound mail. Public key published under
+  `<selector>._domainkey.<domain>`; each MTA signs with the matching
+  private key.
+signals:
+  - id: present
+    when:
+      txt_kind: dkim
+    severity: ok
+    note_fr: "DKIM détecté — bonne pratique. Vérifier la longueur de clé (≥ 2048 bits)."
+    note_en: "DKIM detected — best practice. Verify key length (≥ 2048 bits)."
+refs:
+  - title: "RFC 6376 — DKIM Signatures"
+    url: "https://datatracker.ietf.org/doc/html/rfc6376"
+    publisher: IETF
+    framework: standard
+  - title: "RFC 8301 — DKIM cryptographic algorithm update"
+    url: "https://datatracker.ietf.org/doc/html/rfc8301"
+    publisher: IETF
+    framework: standard
+  - title: "NIST SP 800-177 Rev. 1 §4.5 — DKIM"
+    url: "https://csrc.nist.gov/publications/detail/sp/800-177/rev-1/final"
+    publisher: NIST
+    framework: standard

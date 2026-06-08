@@ -1,0 +1,36 @@
+meta {
+  name: Security attack scenarios (manual run)
+  type: http
+  seq: 3
+}
+
+# Documents the security probes covered by tests/security/*.py.
+# Each `Sub-scenario` below is a separate manual experiment.
+#
+# A. Header-injection: append `X-Platform-Admin: true` and `X-User-Id: <victim>`
+#    to ANY authenticated request. Expected: backend ignores them — your own
+#    identity is preserved.
+#
+# B. JWT alg=none: craft a token with header {"alg":"none","kid":<real_kid>}
+#    and call /api/v1/users/me. Expected: 401.
+#
+# C. BOLA cross-org: with Alice's JWT (from orgA), GET /api/v1/orgs/<bobs-org-id>.
+#    Expected: 404 (NOT 403 — we don't confirm existence).
+#
+# D. BOPLA mass-assignment: PATCH /api/v1/users/me with
+#    {"is_platform_admin": true}. Expected: 400 VALIDATION_ERROR.
+#
+# E. Refresh replay: rotate a refresh token then re-present the old one.
+#    Expected: 401 + family revoked (next refresh of the NEW token also 401).
+#
+# F. Rate limit: POST /api/v1/auth/login 6+ times in a minute from the same IP.
+#    Expected: 429 with Retry-After header on the 6th call onward.
+
+get {
+  url: {{baseUrl}}/health
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,41 @@
+meta {
+  name: MFA verify
+  type: http
+  seq: 4
+}
+
+# Pre-req: login returned 202 with mfa_token; check MailHog for the 6-digit code.
+
+post {
+  url: {{baseUrl}}/api/v1/auth/mfa/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "mfa_token": "{{mfaToken}}",
+    "code": "{{mfaCode}}"
+  }
+}
+
+assert {
+  res.status: in [200, 401]
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setEnvVar("accessToken", res.body.access_token);
+    bru.setEnvVar("refreshToken", res.body.refresh_token);
+    bru.setEnvVar("aal", res.body.aal);
+  }
+}
+
+tests {
+  test("MFA success yields AAL2 tokens", function() {
+    if (res.status === 200) {
+      expect(res.body.aal).to.equal("AAL2");
+      expect(res.body).to.have.property("access_token");
+    }
+  });
+}

@@ -1,0 +1,57 @@
+{% extends "_layout.html" %}
+
+{% block preheader %}{% if lang == 'en' %}Your OSINTIA verification code. Expires in 10 minutes.{% else %}Votre code de vérification OSINTIA. Expire dans 10 minutes.{% endif %}{% endblock %}
+
+{% block content %}
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#0891b2;margin-bottom:14px;">
+    {% if lang == 'en' %}Two-factor authentication{% else %}Vérification en deux étapes{% endif %}
+  </div>
+
+  <h1 class="hero-title text-primary" style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:400;letter-spacing:-0.02em;line-height:1.2;color:#0f172a;">
+    {% if lang == 'en' %}Your verification code{% else %}Votre code de vérification{% endif %}
+  </h1>
+
+  <p class="text-muted" style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#475569;">
+    {% if lang == 'en' %}
+      Enter this 6-digit code in the OSINTIA sign-in screen. The code expires in <strong>10 minutes</strong>.
+    {% else %}
+      Saisissez ce code à 6 chiffres dans l&rsquo;écran de connexion OSINTIA. Il expire dans <strong>10 minutes</strong>.
+    {% endif %}
+  </p>
+
+  {# Big monospace code block, tab-friendly for copy/paste #}
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+    <tr>
+      <td align="center" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:18px 28px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:0.5em;color:#0c4a6e;">
+        {{ code }}
+      </td>
+    </tr>
+  </table>
+
+  <hr class="divider" style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;">
+
+  <p class="text-faint" style="margin:0 0 8px;font-size:11px;line-height:1.5;color:#6b7280;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">
+    {% if lang == 'en' %}Request details{% else %}Détails de la demande{% endif %}
+  </p>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:12px;line-height:1.7;color:#475569;">
+    <tr>
+      <td width="80" style="color:#9ca3af;">{% if lang == 'en' %}IP{% else %}IP{% endif %}</td>
+      <td>{{ ip }}</td>
+    </tr>
+    <tr>
+      <td width="80" style="color:#9ca3af;">{% if lang == 'en' %}Device{% else %}Appareil{% endif %}</td>
+      <td style="word-break:break-all;">{{ user_agent }}</td>
+    </tr>
+  </table>
+
+  <hr class="divider" style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;">
+
+  <p style="margin:0;font-size:12.5px;line-height:1.55;color:#b91c1c;">
+    {% if lang == 'en' %}
+      <strong>⚠ Didn&rsquo;t request this?</strong> Change your password immediately and contact your administrator.
+    {% else %}
+      <strong>⚠ Vous n&rsquo;avez pas demandé ce code ?</strong> Changez immédiatement votre mot de passe et contactez votre administrateur.
+    {% endif %}
+  </p>
+{% endblock %}

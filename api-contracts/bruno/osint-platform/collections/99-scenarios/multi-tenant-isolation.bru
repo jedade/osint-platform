@@ -1,0 +1,28 @@
+meta {
+  name: Multi-tenant isolation probe (BOLA)
+  type: http
+  seq: 2
+}
+
+# Documents the BOLA test pattern run by tests/security/test_bola.py.
+#
+# Setup (manual prep before running):
+#   - Two orgs: orgA and orgB
+#   - User Alice (member of orgA only)
+#   - Resource X (asset, report, etc.) owned by orgB
+#
+# For EACH endpoint that accepts a resource ID in the URL:
+#   - Login as Alice
+#   - Try to GET / PATCH / DELETE the orgB-owned resource X
+#   - Expected: 404 (NOT 403) — we must NOT confirm existence
+#
+# The harness for this is in pytest. This Bruno file is reference documentation.
+
+get {
+  url: {{baseUrl}}/health
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

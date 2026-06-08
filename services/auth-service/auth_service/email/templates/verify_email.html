@@ -1,0 +1,57 @@
+{% extends "_layout.html" %}
+
+{% block preheader %}{% if lang == 'en' %}Activate your OSINTIA account in one click. The link expires in 24h.{% else %}Activez votre compte OSINTIA en un clic. Le lien expire dans 24h.{% endif %}{% endblock %}
+
+{% block content %}
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#0891b2;margin-bottom:14px;">
+    {% if lang == 'en' %}Welcome aboard{% else %}Bienvenue à bord{% endif %}
+  </div>
+
+  <h1 class="hero-title text-primary" style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:400;letter-spacing:-0.02em;line-height:1.2;color:#0f172a;">
+    {% if lang == 'en' %}
+      Confirm your email to<br><em style="color:#0891b2;">activate your account.</em>
+    {% else %}
+      Confirmez votre email pour<br><em style="color:#0891b2;">activer votre compte.</em>
+    {% endif %}
+  </h1>
+
+  <p class="text-muted" style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#475569;">
+    {% if lang == 'en' %}
+      Hi {{ full_name | default('there') }}, thanks for signing up to OSINTIA. Click the button below to verify your address &mdash; the link is valid for 24 hours.
+    {% else %}
+      Bonjour {{ full_name | default('') }}, merci de votre inscription à OSINTIA. Cliquez sur le bouton ci-dessous pour vérifier votre adresse &mdash; le lien est valide pendant 24&nbsp;heures.
+    {% endif %}
+  </p>
+
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px;">
+    <tr>
+      <td align="center" bgcolor="#2563eb" style="border-radius:8px;background:linear-gradient(135deg,#2563eb 0%,#0891b2 100%);">
+        <a class="btn-primary" href="{{ link }}"
+           style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;border:1px solid transparent;">
+          {% if lang == 'en' %}Activate my account{% else %}Activer mon compte{% endif %} &rarr;
+        </a>
+      </td>
+    </tr>
+  </table>
+
+  <hr class="divider" style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;">
+
+  <p class="text-faint" style="margin:0 0 8px;font-size:12.5px;line-height:1.6;color:#6b7280;">
+    {% if lang == 'en' %}
+      If the button doesn&rsquo;t work, copy and paste this link into your browser:
+    {% else %}
+      Si le bouton ne fonctionne pas, copiez-collez ce lien dans votre navigateur :
+    {% endif %}
+  </p>
+  <p style="margin:0 0 16px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;word-break:break-all;color:#475569;">
+    <a href="{{ link }}" style="color:#475569;text-decoration:underline;">{{ link }}</a>
+  </p>
+
+  <p class="text-faint" style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">
+    {% if lang == 'en' %}
+      Didn&rsquo;t sign up? You can safely ignore this email &mdash; your account will not be activated.
+    {% else %}
+      Vous n&rsquo;avez pas demandé cette inscription ? Ignorez ce message &mdash; votre compte ne sera pas activé.
+    {% endif %}
+  </p>
+{% endblock %}

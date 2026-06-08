@@ -1,0 +1,18 @@
+{% import '_layout.html' as L %}
+{% call L.shell("Invitation to join " ~ org_name) %}
+  <h1 style="margin:0 0 12px; font-size:20px; font-weight:600;">You're invited to join {{ org_name }}</h1>
+  <p style="margin:0 0 16px; color:#374151; line-height:1.6;">
+    <strong>{{ inviter_name }}</strong> invites you to join <strong>{{ org_name }}</strong> on OSINTIA.
+  </p>
+  <div style="text-align:center; margin:28px 0;">
+    <a href="{{ accept_url }}" style="display:inline-block; padding:12px 24px; background:#2563eb; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:600;">
+      Accept invitation
+    </a>
+  </div>
+  <p style="margin:0 0 16px; color:#374151; line-height:1.6;">
+    This link is valid for <strong>7 days</strong> and can only be used once. If you don't have an OSINTIA account yet, you'll be prompted to create one with this email.
+  </p>
+  <p style="margin:0; font-size:13px; color:#6b7280; word-break:break-all;">
+    Or paste this link into your browser: <code>{{ accept_url }}</code>
+  </p>
+{% endcall %}

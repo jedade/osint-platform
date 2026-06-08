@@ -1,0 +1,20 @@
+{% import '_layout.html' as L %}
+{% call L.shell("Suppression de compte demandée", accent='#dc2626') %}
+  <h1 style="margin:0 0 12px; font-size:20px; font-weight:600;">Suppression de compte demandée</h1>
+  <p style="margin:0 0 16px; color:#374151; line-height:1.6;">
+    Bonjour {{ full_name }}, votre demande de suppression de compte OSINTIA a été enregistrée.
+  </p>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:16px 0; background:#fef2f2; border-left:3px solid #dc2626; border-radius:6px;">
+    <tr><td style="padding:14px 18px; font-size:14px; color:#7f1d1d; line-height:1.6;">
+      Votre compte sera <strong>définitivement supprimé le {{ grace_until }}</strong> (délai de grâce de 30 jours).
+      Vos données, sessions et tokens sont déjà désactivés.
+    </td></tr>
+  </table>
+  <p style="margin:0 0 16px; color:#374151; line-height:1.6;">
+    Pour annuler cette demande, connectez-vous et restaurez votre compte avant cette date.
+  </p>
+  <p style="margin:0; font-size:12px; color:#6b7280; line-height:1.6;">
+    Droit à l'effacement — RGPD Art. 17 et Code du numérique du Bénin Art. 391+.
+    Certaines données peuvent être conservées au titre d'obligations légales (audit, anti-fraude) ; elles seront purgées dès expiration de l'obligation.
+  </p>
+{% endcall %}

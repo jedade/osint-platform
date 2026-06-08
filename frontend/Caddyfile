@@ -1,0 +1,42 @@
+# Caddyfile for the frontend container.
+# Serves the Vite-built SPA on :80 with proper caching + SPA fallback.
+# All routing of /api, TLS, and auth-aware headers is done by the EDGE Caddy
+# (deploy/caddy/Caddyfile.dev) — this Caddy is purely a static file server.
+
+{
+    admin off
+    auto_https off
+    persist_config off
+    servers {
+        protocols h1 h2
+    }
+}
+
+:80 {
+    root * /srv
+    encode zstd gzip
+
+    # Healthcheck (Docker probes).
+    handle /healthz {
+        respond "ok" 200
+    }
+
+    # Long-cache hashed assets (Vite emits content-hashed filenames).
+    @assets path /assets/*
+    header @assets {
+        Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    # Belt-and-braces security headers; the edge Caddy also injects these.
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options        "DENY"
+        Referrer-Policy        "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    # SPA fallback — every unknown path returns index.html so React Router can
+    # handle it client-side.
+    try_files {path} /index.html
+    file_server
+}

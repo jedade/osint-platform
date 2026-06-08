@@ -1,0 +1,49 @@
+# SPF — Sender Policy Framework
+id: spf
+title: SPF
+applies_to:
+  txt_kinds: [spf]
+short_fr: |
+  Liste des serveurs autorisés à envoyer du mail au nom du domaine.
+  Le modificateur final (`-all`, `~all`, `+all`, `?all`) détermine la rigueur.
+short_en: |
+  List of servers allowed to send mail on behalf of the domain.
+  The final modifier (`-all`, `~all`, `+all`, `?all`) sets the strictness.
+signals:
+  - id: all_minus
+    when:
+      txt_kind: spf
+      parsed_endswith: { all: "-all" }
+    severity: ok
+    note_fr: "`-all` = politique stricte (fail). Comportement recommandé."
+    note_en: "`-all` = strict fail. Recommended behaviour."
+  - id: all_tilde
+    when:
+      txt_kind: spf
+      parsed_endswith: { all: "~all" }
+    severity: medium
+    note_fr: "`~all` = soft-fail. Les mails non listés sont marqués, pas rejetés."
+    note_en: "`~all` = soft-fail. Unlisted senders are flagged, not rejected."
+  - id: all_plus
+    when:
+      txt_kind: spf
+      parsed_endswith_any: { all: ["+all", "?all"] }
+    severity: critical
+    note_fr: "`+all` ou `?all` = politique permissive. N'importe qui peut envoyer en votre nom."
+    note_en: "`+all` or `?all` = permissive. Anyone can send in your name."
+  - id: too_many_includes
+    when:
+      txt_kind: spf
+      parsed_length_gt: { includes: 10 }
+    severity: medium
+    note_fr: "Plus de 10 lookups : risque de dépasser la limite DNS de SPF (RFC 7208 §4.6.4)."
+    note_en: "More than 10 lookups: risk of SPF DNS lookup limit (RFC 7208 §4.6.4)."
+refs:
+  - title: "RFC 7208 — Sender Policy Framework"
+    url: "https://datatracker.ietf.org/doc/html/rfc7208"
+    publisher: IETF
+    framework: standard
+  - title: "NIST SP 800-177 Rev. 1 §4.4 — SPF"
+    url: "https://csrc.nist.gov/publications/detail/sp/800-177/rev-1/final"
+    publisher: NIST
+    framework: standard

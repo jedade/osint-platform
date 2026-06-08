@@ -1,0 +1,31 @@
+# MTA-STS — SMTP Mail Transfer Agent Strict Transport Security
+id: mta_sts
+title: MTA-STS
+applies_to:
+  txt_kinds: [mta_sts]
+short_fr: |
+  Force le chiffrement TLS pour le courrier entrant et empêche le
+  downgrade vers du SMTP en clair (anti-MITM côté MX).
+short_en: |
+  Forces TLS for inbound mail and prevents downgrade to cleartext SMTP
+  (anti-MITM on the MX path).
+signals:
+  - id: present
+    when:
+      txt_kind: mta_sts
+    severity: ok
+    note_fr: "MTA-STS détecté. Vérifier la policy HTTPS associée et `mode=enforce`."
+    note_en: "MTA-STS detected. Verify the HTTPS policy file uses `mode=enforce`."
+refs:
+  - title: "RFC 8461 — SMTP MTA Strict Transport Security"
+    url: "https://datatracker.ietf.org/doc/html/rfc8461"
+    publisher: IETF
+    framework: standard
+  - title: "RFC 8460 — SMTP TLS Reporting"
+    url: "https://datatracker.ietf.org/doc/html/rfc8460"
+    publisher: IETF
+    framework: standard
+  - title: "Google — MTA-STS rollout guide"
+    url: "https://support.google.com/a/answer/9276266"
+    publisher: Google
+    framework: vendor

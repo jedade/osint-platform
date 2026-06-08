@@ -1,0 +1,59 @@
+# Disposable / throwaway email domain blocklist.
+#
+# Goal: cheap layer-2 anti-spam at /auth/register. We block obvious throwaway
+# providers so bots can't ship a million unique-looking emails through a
+# single mailbox.
+#
+# Notes:
+#   - Updating this list = container restart (the loader caches on first call).
+#   - This is NOT a privacy-tool blocklist (we do NOT block ProtonMail,
+#     Tutanota, Skiff, etc.). Those are legitimate privacy-respecting
+#     providers and many of our target users (CTI, journos) rely on them.
+#   - Source-of-truth: hand-curated subset of public lists like
+#     https://github.com/disposable-email-domains/disposable-email-domains
+#     (kept short here so the merge stays auditable). Extend as needed.
+#
+domains:
+  # Classic throwaway services
+  - 10minutemail.com
+  - 10minutemail.net
+  - 20minutemail.com
+  - 30minutemail.com
+  - guerrillamail.com
+  - guerrillamail.net
+  - guerrillamail.org
+  - sharklasers.com
+  - mailinator.com
+  - mailinator.net
+  - mailinator2.com
+  - tempmail.com
+  - tempmail.net
+  - tempr.email
+  - temp-mail.org
+  - throwawaymail.com
+  - throwaway.email
+  - trashmail.com
+  - trashmail.net
+  - dispostable.com
+  - yopmail.com
+  - yopmail.net
+  - yopmail.fr
+  - getairmail.com
+  - getnada.com
+  - maildrop.cc
+  - mintemail.com
+  - mohmal.com
+  - emltmp.com
+  - mailcatch.com
+  - fakeinbox.com
+  - fakemailgenerator.com
+  - fakeinbox.net
+  - mytemp.email
+  - emailondeck.com
+  - emailtemporanea.net
+  - moakt.com
+  - tutye.com
+  - inboxbear.com
+  # AnonAddy / SimpleLogin random-string subdomains (we block the base only;
+  # primary domains like simplelogin.io are alias-only and legitimate, so we
+  # don't block them outright). Add specific bad actors here as observed.

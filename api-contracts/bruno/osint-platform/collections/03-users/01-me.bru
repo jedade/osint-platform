@@ -1,0 +1,25 @@
+meta {
+  name: GET /users/me
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/me
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the user's own self-view", function() {
+    expect(res.body).to.have.property("email");
+    expect(res.body).to.have.property("full_name");
+  });
+}

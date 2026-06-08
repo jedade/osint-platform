@@ -1,0 +1,24 @@
+{% import '_layout.html' as L %}
+{% call L.shell("Code de signature — charte de sécurité") %}
+  <h1 style="margin:0 0 12px; font-size:20px; font-weight:600;">Code de signature</h1>
+  <p style="margin:0 0 16px; color:#374151; line-height:1.6;">
+    Pour confirmer l'adhésion de <strong>{{ org_name }}</strong> à la charte de sécurité d'OSINTIA, saisissez le code suivant dans la fenêtre d'onboarding ouverte sur votre navigateur.
+  </p>
+  <div style="text-align:center; margin:24px 0;">
+    <div style="display:inline-block; padding:18px 28px; background:#f3f4f6; border-radius:10px; font-family:'SF Mono', Menlo, Consolas, monospace; font-size:32px; letter-spacing:10px; font-weight:700; color:#111827;">
+      {{ code }}
+    </div>
+  </div>
+  <p style="margin:0 0 8px; color:#374151;">Ce code expire dans <strong>10 minutes</strong>.</p>
+  <hr style="border:none; border-top:1px solid #e5e7eb; margin:24px 0;">
+  <p style="margin:0 0 4px; font-size:13px; color:#6b7280;">
+    Adresse IP de la demande : <code style="background:#f3f4f6; padding:2px 6px; border-radius:4px;">{{ ip }}</code>
+  </p>
+  <p style="margin:0; font-size:13px; color:#b91c1c;">
+    Si vous n'êtes pas en train de signer la charte d'OSINTIA, <strong>ignorez ce message et changez votre mot de passe immédiatement</strong>.
+  </p>
+  <p style="margin:24px 0 0; font-size:12px; color:#6b7280; line-height:1.6;">
+    En saisissant ce code, vous reconnaissez engager votre organisation au titre du
+    règlement eIDAS (UE 910/2014) et de la Loi n°2017-20 portant Code du numérique en République du Bénin (Art. 269 et suivants — signature électronique simple).
+  </p>
+{% endcall %}

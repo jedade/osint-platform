@@ -1,0 +1,303 @@
+# Dev compose — hot-reload friendly, MailHog for emails, all observability tools.
+# Apply: from repo root run `docker compose -f deploy/compose/docker-compose.dev.yml up`
+# (the Makefile `make up` target wraps this).
+---
+name: osint-platform-dev
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-app-env: &app-env
+  ENV: dev
+  LOG_LEVEL: ${LOG_LEVEL:-DEBUG}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-https://localhost}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  SMTP_HOST: mailhog
+  SMTP_PORT: 1025
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+
+networks:
+  public:
+    driver: bridge
+  app:
+    driver: bridge
+    internal: false  # services need to reach SMTP/OTel in dev
+  data:
+    driver: bridge
+    internal: true   # postgres + redis ONLY reachable from app network
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  grafana-data:
+
+services:
+
+  # ------------------------------------------------------------------------
+  # Reverse proxy with auto-TLS
+  # ------------------------------------------------------------------------
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *service-defaults
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    volumes:
+      - ../caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [public, app]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+  # ------------------------------------------------------------------------
+  # Application services
+  # ------------------------------------------------------------------------
+
+  # Frontend SPA (React + Vite, served by its own Caddy). Edge Caddy routes "/" here.
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+    <<: *service-defaults
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  api-gateway:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/api-gateway.Dockerfile
+      target: dev
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: api-gateway
+      AUTH_SERVICE_URL: http://auth-service:8000
+      IAM_SERVICE_URL: http://iam-service:8000
+      JWT_ISSUER: ${PUBLIC_API_URL:-https://localhost}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      ENABLE_DOCS: "true"
+      CORS_ALLOWED_ORIGINS: "https://localhost,http://localhost:3000"
+    volumes:
+      - ../../services/api-gateway:/app/services/api-gateway
+      - ../../libs/osint-common:/app/libs/osint-common
+    networks: [app, data]
+    depends_on:
+      auth-service:       {condition: service_healthy}
+      iam-service:        {condition: service_healthy}
+      osint-orchestrator: {condition: service_healthy}
+      redis:              {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  iam-service:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/iam-service.Dockerfile
+      target: dev
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: iam-service
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      ENABLE_DOCS: "true"
+      CORS_ALLOWED_ORIGINS: "https://localhost,http://localhost:3000"
+    volumes:
+      - ../../services/iam-service:/app/services/iam-service
+      - ../../libs/osint-common:/app/libs/osint-common
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  osint-orchestrator:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/osint-orchestrator.Dockerfile
+      target: dev
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: osint-orchestrator
+      OSINT_DB_NAME: ${OSINT_DB_NAME}
+      OSINT_DB_USER: ${OSINT_DB_USER}
+      OSINT_DB_PASSWORD: ${OSINT_DB_PASSWORD}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      ENABLE_DOCS: "true"
+      CORS_ALLOWED_ORIGINS: "https://localhost,http://localhost:3000"
+      # LLM provider chain (any keys may be empty → router skips them).
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      LLM_PROVIDER_CHAIN: ${LLM_PROVIDER_CHAIN:-groq,gemini,cerebras,mistral,stub}
+    volumes:
+      - ../../services/osint-orchestrator:/app/services/osint-orchestrator
+      - ../../libs/osint-common:/app/libs/osint-common
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  auth-service:
+    build:
+      context: ../../
+      dockerfile: deploy/docker/auth-service.Dockerfile
+      target: dev
+    <<: *service-defaults
+    environment:
+      <<: *app-env
+      SERVICE_NAME: auth-service
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
+      AUTH_DB_USER: ${AUTH_DB_USER}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      JWT_ISSUER: ${PUBLIC_API_URL:-https://localhost}
+      JWT_MASTER_KEY: ${JWT_MASTER_KEY}
+      INTER_SERVICE_HMAC_SECRET: ${INTER_SERVICE_HMAC_SECRET}
+      FIELD_ENCRYPTION_MASTER_KEY: ${FIELD_ENCRYPTION_MASTER_KEY}
+      ENABLE_DOCS: "true"
+      CORS_ALLOWED_ORIGINS: "https://localhost,http://localhost:3000"
+    volumes:
+      - ../../services/auth-service:/app/services/auth-service
+      - ../../libs/osint-common:/app/libs/osint-common
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis:    {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  # ------------------------------------------------------------------------
+  # Datastores
+  # ------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    <<: *service-defaults
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
+      AUTH_DB_USER: ${AUTH_DB_USER}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      OSINT_DB_NAME: ${OSINT_DB_NAME}
+      OSINT_DB_USER: ${OSINT_DB_USER}
+      OSINT_DB_PASSWORD: ${OSINT_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    <<: *service-defaults
+    command: ["redis-server", "/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis-data:/data
+      - ../../infra/redis/redis.conf:/etc/redis/redis.conf:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "PING"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ------------------------------------------------------------------------
+  # Dev mail capture
+  # ------------------------------------------------------------------------
+  mailhog:
+    image: mailhog/mailhog:latest
+    <<: *service-defaults
+    ports:
+      - "8025:8025"  # UI
+    networks: [app]
+    # SMTP on :1025 reachable from the `app` network only
+
+  # ------------------------------------------------------------------------
+  # Observability
+  # ------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    <<: *service-defaults
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../../infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [app]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    <<: *service-defaults
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../../infra/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../../infra/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    networks: [app]
+    depends_on:
+      - prometheus
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    <<: *service-defaults
+    ports:
+      - "16686:16686"  # UI
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    networks: [app]

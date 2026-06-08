@@ -1,0 +1,34 @@
+# NS resilience — name-server redundancy
+id: ns_resilience
+title: NS resilience
+applies_to:
+  record_types: [NS]
+short_fr: |
+  Disponibilité des serveurs DNS autoritaires. Un point unique de
+  défaillance NS = domaine injoignable si l'opérateur tombe.
+short_en: |
+  Availability of authoritative name servers. A single NS = the entire
+  domain is unreachable if the operator goes down.
+signals:
+  - id: single_ns
+    when:
+      record_type_count_lt: { type: NS, lt: 2 }
+    severity: high
+    note_fr: "Moins de 2 NS : aucune redondance, downtime garanti en cas de panne registrar."
+    note_en: "Fewer than 2 NS: no redundancy, downtime guaranteed on registrar outage."
+  - id: two_ns_same_org
+    # Heuristic only — actual diversity check needs WHOIS / ASN lookup.
+    when:
+      record_type_count_gte: { type: NS, gte: 2 }
+    severity: ok
+    note_fr: "≥ 2 NS détectés. Vérifier qu'ils appartiennent à des AS / opérateurs distincts."
+    note_en: "≥ 2 NS detected. Verify they belong to distinct AS / operators."
+refs:
+  - title: "RFC 2182 — Selection and operation of secondary DNS servers"
+    url: "https://datatracker.ietf.org/doc/html/rfc2182"
+    publisher: IETF
+    framework: bcp
+  - title: "ICANN SSAC SAC005 — DNS infrastructure recommendations"
+    url: "https://www.icann.org/en/system/files/files/sac-005-en.pdf"
+    publisher: ICANN
+    framework: guideline

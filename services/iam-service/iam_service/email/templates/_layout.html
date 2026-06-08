@@ -1,0 +1,106 @@
+{# IAM email shell — mirrors the auth-service layout pixel-for-pixel so all
+   OSINTIA transactional emails look identical (same logo, same brand color,
+   same dark-mode handling, same footer copy).
+
+   Why a macro (not Jinja `extends`)? Existing IAM templates use
+   `{% import '_layout.html' as L %} {% call L.shell(...) %} ... {% endcall %}`.
+   Rewriting all 8 IAM templates would be churn for zero functional gain;
+   instead we updated this single shell to use the same visual atoms as
+   auth-service while keeping the macro contract intact.
+
+   Design constraints intentionally kept narrow for cross-client compat:
+   - Table-based layout (Outlook 365 + Gmail dark-mode tolerant)
+   - All styles inline + a small <style> block (Gmail strips <style>,
+     hence dual rendering)
+   - Logo is a tiny nested-table gradient square + serif italic wordmark
+     so it survives Outlook 365 (which strips SVG / data-URIs).
+#}
+{% macro shell(title, accent='#2563eb') %}
+<!doctype html>
+<html lang="{{ locale | default('fr') }}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{ title }}</title>
+  <style>
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    a { color: {{ accent }}; text-decoration: none; }
+    @media only screen and (max-width: 600px) {
+      .container { width: 100% !important; padding: 0 16px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .body-bg { background: #0b1018 !important; }
+      .card { background: #131a26 !important; border-color: #1f2937 !important; }
+      .text-primary { color: #f3f4f6 !important; }
+      .text-faint { color: #6b7280 !important; }
+    }
+  </style>
+</head>
+<body class="body-bg" style="margin:0;padding:0;background:#f5f7fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="body-bg" style="background:#f5f7fb;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" class="container" width="560" cellspacing="0" cellpadding="0" border="0" style="width:560px;max-width:560px;">
+
+          {# ──────── Header with logo ──────── #}
+          <tr>
+            <td align="center" style="padding:8px 0 24px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="middle" style="padding-right:10px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="32" height="32"
+                           style="background:linear-gradient(135deg,#5b8def 0%,#3acfd5 100%);border-radius:7px;">
+                      <tr>
+                        <td align="center" valign="middle" width="32" height="32" style="width:32px;height:32px;line-height:32px;">
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="14" height="14"
+                                 style="background:linear-gradient(135deg,#5b8def 0%,#3acfd5 100%);border-radius:3px;">
+                            <tr><td width="14" height="14" style="width:14px;height:14px;line-height:14px;">&nbsp;</td></tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td valign="middle" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:500;letter-spacing:-0.02em;color:#0f172a;" class="text-primary">
+                    OSINT<span style="color:#0891b2;font-style:italic;">IA</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {# ──────── Card / main content ──────── #}
+          <tr>
+            <td class="card" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:40px 36px;">
+              {{ caller() }}
+            </td>
+          </tr>
+
+          {# ──────── Footer ──────── #}
+          <tr>
+            <td style="padding:24px 8px 8px;text-align:center;font-size:12px;line-height:1.6;color:#6b7280;" class="text-faint">
+              {% if (locale | default('fr')) == 'en' %}
+                You're receiving this because an action was requested from your OSINTIA account.
+                If you didn't initiate it, ignore this message or contact
+                <a href="mailto:security@osint-platform.com" style="color:{{ accent }};">security@osint-platform.com</a>.<br><br>
+                © 2026 OSINTIA · Passive OSINT sources only · AGPL-3.0
+              {% else %}
+                Vous recevez cet email parce qu'une action a été demandée depuis votre compte OSINTIA.
+                Si vous n'êtes pas à l'origine de cette demande, ignorez ce message ou contactez
+                <a href="mailto:security@osint-platform.com" style="color:{{ accent }};">security@osint-platform.com</a>.<br><br>
+                © 2026 OSINTIA · Sources OSINT passives uniquement · AGPL-3.0
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+{% endmacro %}

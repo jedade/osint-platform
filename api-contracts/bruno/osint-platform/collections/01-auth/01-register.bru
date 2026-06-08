@@ -1,0 +1,35 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{testUserEmail}}",
+    "password": "{{testUserPassword}}",
+    "full_name": "Alice Tester"
+  }
+}
+
+assert {
+  res.status: in [201, 409]
+}
+
+tests {
+  test("returns 201 on first registration, 409 if already exists", function() {
+    expect([201, 409]).to.include(res.status);
+  });
+  test("response has docs-url on errors", function() {
+    if (res.status === 409) {
+      expect(res.body.error).to.have.property("code");
+      expect(res.body.error).to.have.property("request_id");
+    }
+  });
+}

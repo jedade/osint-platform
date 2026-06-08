@@ -1,0 +1,34 @@
+# CAA — Certification Authority Authorization
+id: caa
+title: CAA
+applies_to:
+  record_types: [CAA]
+short_fr: |
+  Restreint les autorités de certification autorisées à émettre des
+  certificats TLS pour ce domaine. Réduit la surface en cas de CA
+  compromise ou de mis-issuance.
+short_en: |
+  Restricts which CAs are allowed to issue TLS certificates for this
+  domain. Reduces blast radius of CA compromise or mis-issuance.
+signals:
+  - id: missing
+    when:
+      record_type_absent: CAA
+    severity: medium
+    note_fr: "Aucun CAA : n'importe quelle CA publique peut émettre un cert pour ce domaine."
+    note_en: "No CAA: any public CA can issue a cert for this domain."
+  - id: present
+    when:
+      record_type_present: CAA
+    severity: ok
+    note_fr: "CAA présent. Vérifier qu'`iodef` est défini pour être alerté en cas de tentative non autorisée."
+    note_en: "CAA present. Verify `iodef` is set to be alerted on unauthorized attempts."
+refs:
+  - title: "RFC 8659 — CAA Resource Record"
+    url: "https://datatracker.ietf.org/doc/html/rfc8659"
+    publisher: IETF
+    framework: standard
+  - title: "CA/Browser Forum Baseline Requirements §3.2.2.8"
+    url: "https://cabforum.org/baseline-requirements-documents/"
+    publisher: CA/Browser Forum
+    framework: bcp

@@ -1,0 +1,60 @@
+# Dev Caddyfile — uses internal CA (self-signed). Accept the warning once.
+# Headers are injected as defense in depth; services also inject them.
+
+{
+    auto_https disable_redirects
+    local_certs
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+localhost {
+    tls internal
+
+    encode zstd gzip
+
+    # Security headers — defense in depth. Apps inject these too.
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains"
+        X-Content-Type-Options    "nosniff"
+        X-Frame-Options           "DENY"
+        Referrer-Policy           "strict-origin-when-cross-origin"
+        Permissions-Policy        "geolocation=(), microphone=(), camera=(), payment=()"
+        Cross-Origin-Opener-Policy   "same-origin"
+        Cross-Origin-Resource-Policy "same-origin"
+        # Remove fingerprinting
+        -Server
+        -X-Powered-By
+    }
+
+    # Block obviously bad probes early
+    @bad_paths {
+        path /.git/* /.env /wp-admin* /phpmyadmin* /.aws/* /.ssh/*
+    }
+    respond @bad_paths 404
+
+    # All /api/* requests go through the api-gateway, which validates JWTs
+    # against the JWKS published by auth-service, strips client-supplied
+    # X-* headers, and injects validated trust headers before forwarding.
+    handle /api/* {
+        reverse_proxy api-gateway:8000
+    }
+
+    # JWKS — public RFC 8615 endpoint. Caddy proxies directly to auth-service:
+    # this is a public well-known path with no JWT involvement.
+    handle /.well-known/jwks.json {
+        reverse_proxy auth-service:8000
+    }
+
+    handle /health {
+        respond "ok" 200
+    }
+
+    # Every other path goes to the frontend container (React SPA built by Vite,
+    # served by an inner Caddy with SPA fallback). The frontend container
+    # listens on :80 inside the `app` network.
+    handle {
+        reverse_proxy frontend:80
+    }
+}

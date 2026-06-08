@@ -1,0 +1,86 @@
+# Secrets (CRITICAL — never commit)
+.env
+.env.*
+!.env.example
+deploy/secrets/*
+!deploy/secrets/.gitkeep
+!deploy/secrets/README.md
+*.pem
+*.key
+*.crt
+!infra/tls/dev-*.pem
+!infra/tls/dev-*.key
+!infra/tls/dev-*.crt
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtualenvs / uv
+.venv/
+venv/
+env/
+.python-version
+uv.lock
+
+# Tests / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+.cache/
+
+# Linters / type checkers
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# OpenAPI exports (regenerated)
+api-contracts/openapi/*.yaml
+!api-contracts/openapi/.gitkeep
+
+# Local-only
+*.local
+local/
+tmp/

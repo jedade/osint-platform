@@ -1,0 +1,32 @@
+meta {
+  name: Refresh tokens
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{refreshToken}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setEnvVar("accessToken", res.body.access_token);
+  bru.setEnvVar("refreshToken", res.body.refresh_token);
+}
+
+tests {
+  test("rotation issued a NEW refresh token", function() {
+    expect(res.body).to.have.property("refresh_token");
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Verify email (manual)
+  type: http
+  seq: 2
+}
+
+# Pre-req: open the email in MailHog UI (http://localhost:8025), copy the
+# token from the link, then paste it into the `verifyToken` env var before
+# running this request.
+
+get {
+  url: {{baseUrl}}/api/v1/auth/verify-email?token={{verifyToken}}
+  auth: none
+}
+
+assert {
+  res.status: in [200, 401]
+}
+
+tests {
+  test("verified email", function() {
+    if (res.status === 200) {
+      expect(res.body).to.have.property("message");
+    }
+  });
+}

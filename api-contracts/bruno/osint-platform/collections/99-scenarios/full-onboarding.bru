@@ -1,0 +1,29 @@
+meta {
+  name: Full onboarding (register → verify → login → MFA → use API)
+  type: http
+  seq: 1
+}
+
+# This file is a marker. Bruno runs requests by file order within a folder, so
+# the actual orchestration uses chained requests across 01-auth/, 02-oauth/,
+# 03-users/, etc. This file documents the intended scenario:
+#
+#  1. POST /auth/register
+#  2. GET  /auth/verify-email (from MailHog link)
+#  3. POST /auth/login           → 202 mfa_required
+#  4. POST /auth/mfa/verify      → 200 access + refresh, AAL2
+#  5. GET  /users/me             → 200
+#  6. POST /orgs                 → create a second org
+#  7. POST /orgs/{id}/invitations → invite teammate
+#  8. POST /auth/logout
+#
+# Run via: bru run --env local scenarios/full-onboarding
+
+get {
+  url: {{baseUrl}}/health
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,43 @@
+# Prometheus scrape config.
+# All services expose `/metrics` on the same port as their API (8000) so we
+# don't need a sidecar exporter — the metrics path is registered alongside
+# /health in each service's health router.
+---
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: osint-platform
+    env: dev
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  - job_name: api-gateway
+    metrics_path: /metrics
+    static_configs:
+      - targets: [api-gateway:8000]
+
+  - job_name: auth-service
+    metrics_path: /metrics
+    static_configs:
+      - targets: [auth-service:8000]
+
+  - job_name: iam-service
+    metrics_path: /metrics
+    static_configs:
+      - targets: [iam-service:8000]
+
+  - job_name: osint-orchestrator
+    metrics_path: /metrics
+    static_configs:
+      - targets: [osint-orchestrator:8000]

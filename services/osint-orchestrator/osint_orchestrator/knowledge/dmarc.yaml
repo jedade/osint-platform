@@ -1,0 +1,51 @@
+# DMARC — Domain-based Message Authentication, Reporting and Conformance
+id: dmarc
+title: DMARC
+applies_to:
+  # Selectors that trigger this knowledge entry when matched in a DNS output.
+  txt_kinds: [dmarc]
+short_fr: |
+  Politique appliquée par les serveurs receveurs quand SPF/DKIM échouent
+  (none, quarantine, reject).
+short_en: |
+  Policy receivers apply when SPF/DKIM fail (none, quarantine, reject).
+signals:
+  # Each signal lists conditions on the parsed TXT and the associated note.
+  - id: p_none
+    when:
+      txt_kind: dmarc
+      parsed_eq: { p: "none" }
+    severity: high
+    note_fr: "p=none = aucune action. Le spoofing est trivial."
+    note_en: "p=none = no action taken. Spoofing is trivial."
+  - id: p_reject
+    when:
+      txt_kind: dmarc
+      parsed_eq: { p: "reject" }
+    severity: ok
+    note_fr: "p=reject = protection maximale en réception."
+    note_en: "p=reject = maximum receiver-side protection."
+  - id: no_rua
+    when:
+      txt_kind: dmarc
+      parsed_missing: [rua]
+    severity: medium
+    note_fr: "Aucun `rua=` configuré : pas de feedback agrégé pour mesurer l'efficacité."
+    note_en: "No `rua=` set: no aggregate feedback to measure effectiveness."
+refs:
+  - title: "RFC 7489 — DMARC"
+    url: "https://datatracker.ietf.org/doc/html/rfc7489"
+    publisher: IETF
+    framework: standard
+  - title: "NIST SP 800-177 Rev. 1 §4.6 — DMARC"
+    url: "https://csrc.nist.gov/publications/detail/sp/800-177/rev-1/final"
+    publisher: NIST
+    framework: standard
+  - title: "M³AAWG Sender Best Common Practices §3.5"
+    url: "https://www.m3aawg.org/sites/default/files/m3aawg-senders-bcp-ver3-2015-02.pdf"
+    publisher: M3AAWG
+    framework: bcp
+  - title: "ANSSI — Recommandations relatives à la messagerie (§DMARC)"
+    url: "https://www.ssi.gouv.fr/guide/recommandations-relatives-a-la-securite-des-systemes-de-messagerie/"
+    publisher: ANSSI
+    framework: guideline
