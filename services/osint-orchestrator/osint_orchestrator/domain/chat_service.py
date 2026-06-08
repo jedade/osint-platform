@@ -13,7 +13,6 @@ History cap:
 from __future__ import annotations
 
 import time
-from typing import Any
 from uuid import UUID
 
 import httpx
@@ -23,7 +22,6 @@ from redis.asyncio import Redis
 
 from osint_common.llm.base import LLMError
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.db.models import ChatMessage, Scan, ScanRun, Target
 from osint_orchestrator.domain.knowledge import MatchedKnowledge, match_for_dns
 from osint_orchestrator.domain.llm_context_builder import build_context
@@ -97,7 +95,7 @@ async def _maybe_web_search(
             redis=redis,
             max_results=3,
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("chat_web_search_unexpected_error")
         return []
 
@@ -159,12 +157,18 @@ class ChatService:
         # keyword check — avoids burning rate-limit on every chitchat message).
         knowledge = _collect_knowledge(runs)
         web_refs = await _maybe_web_search(
-            message=message, knowledge=knowledge, org_id=str(org_id),
-            http=http, redis=redis,
+            message=message,
+            knowledge=knowledge,
+            org_id=str(org_id),
+            http=http,
+            redis=redis,
         )
         ctx = build_context(
-            target=target, scan=scan, runs=runs,
-            knowledge=knowledge, web_refs=web_refs,
+            target=target,
+            scan=scan,
+            runs=runs,
+            knowledge=knowledge,
+            web_refs=web_refs,
         )
         history_text = _history_as_context(history_excl)
         user_prompt = (

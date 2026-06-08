@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import structlog
 
@@ -70,7 +70,7 @@ class EngineRunner:
 
     async def run(self, target: TargetRef) -> EngineRunResult:
         eng = self._engine_cls
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
 
         if target.type not in eng.target_types:
             raise EngineError(
@@ -80,10 +80,7 @@ class EngineRunner:
         ctx = self._ctx_factory()
         target_host = _extract_host(target.value)
 
-        coros = [
-            self._run_tool(tool_cls, target, ctx, target_host)
-            for tool_cls in eng.tools
-        ]
+        coros = [self._run_tool(tool_cls, target, ctx, target_host) for tool_cls in eng.tools]
         # `asyncio.wait_for` is per-engine, not per-tool. Tools also enforce
         # their own per-request HTTP timeout via the shared httpx client.
         try:
@@ -91,7 +88,7 @@ class EngineRunner:
                 asyncio.gather(*coros, return_exceptions=True),
                 timeout=eng.timeout_seconds,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             outcomes = [TimeoutError("engine timeout")] * len(coros)
 
         succeeded: list[str] = []
@@ -145,7 +142,7 @@ class EngineRunner:
             output=output,
             raw_sources=raw_sources,
             started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
+            finished_at=datetime.now(UTC),
         )
 
     async def _run_tool(
@@ -158,9 +155,7 @@ class EngineRunner:
         if not tool_cls.allowed_hosts:
             raise ToolError(f"tool {tool_cls.slug!r} declares no allowed_hosts")
         if not tool_cls.passive:
-            raise ActiveScanAttemptError(
-                f"tool {tool_cls.slug!r} is not declared passive"
-            )
+            raise ActiveScanAttemptError(f"tool {tool_cls.slug!r} is not declared passive")
         # The target itself must NEVER be the upstream — that would mean we are
         # connecting to the asset under investigation.
         if target_host and target_host in {h.lower() for h in tool_cls.allowed_hosts}:
@@ -175,9 +170,9 @@ class EngineRunner:
             raise
         except ActiveScanAttemptError:
             raise
-        except (asyncio.TimeoutError, TimeoutError) as e:
+        except TimeoutError as e:
             raise ToolError(f"timeout: {e}") from e
-        except Exception as e:  # noqa: BLE001 — bound to the tool boundary
+        except Exception as e:
             raise ToolError(f"unexpected: {type(e).__name__}: {e}") from e
 
 

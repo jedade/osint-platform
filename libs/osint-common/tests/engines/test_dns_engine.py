@@ -55,9 +55,9 @@ def _mount_full_resolver(
     """For one base URL, answer A with `a_payload` and all others with empty Answer."""
     for type_name in ("A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA", "CAA"):
         payload = a_payload if type_name == "A" else _empty_response(type_name)
-        router.get(
-            url__regex=rf"{base_url}\?name={DOMAIN}&type={type_name}$"
-        ).mock(return_value=httpx.Response(status, json=payload))
+        router.get(url__regex=rf"{base_url}\?name={DOMAIN}&type={type_name}$").mock(
+            return_value=httpx.Response(status, json=payload)
+        )
 
 
 @dataclass
@@ -82,9 +82,7 @@ async def test_both_resolvers_succeed_yields_concordance_of_two() -> None:
         _mount_full_resolver(
             router, "https://cloudflare-dns.com/dns-query", _cloudflare_a_response()
         )
-        _mount_full_resolver(
-            router, "https://dns.google/resolve", _google_a_response()
-        )
+        _mount_full_resolver(router, "https://dns.google/resolve", _google_a_response())
         async with httpx.AsyncClient() as http:
             res = await _runner_factory(http).run(target)
 

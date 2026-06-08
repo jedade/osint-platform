@@ -16,9 +16,7 @@ class RateLimiter:
     redis: Redis
     namespace: str = "gw:ratelimit"
 
-    async def check_and_increment(
-        self, *, key: str, limit: int, window_seconds: int
-    ) -> None:
+    async def check_and_increment(self, *, key: str, limit: int, window_seconds: int) -> None:
         full_key = f"{self.namespace}:{key}"
         now_ms = int(time.time() * 1000)
         window_ms = window_seconds * 1000
@@ -35,6 +33,6 @@ class RateLimiter:
             oldest = await self.redis.zrange(full_key, 0, 0, withscores=True)
             retry_after = window_seconds
             if oldest:
-                _, oldest_score = oldest[0]
+                _, oldest_score = oldest[0]  # type: ignore[str-unpack]  # redis zrange withscores
                 retry_after = max(1, int((float(oldest_score) + window_ms - now_ms) // 1000))
             raise RateLimitError("too many requests", retry_after_seconds=retry_after)

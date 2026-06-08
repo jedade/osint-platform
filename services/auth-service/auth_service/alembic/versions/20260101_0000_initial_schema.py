@@ -50,8 +50,12 @@ def upgrade() -> None:
         sa.Column("mfa_enforced_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_aal", sa.String(8), nullable=True),
         sa.Column("last_full_auth_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("user_id", name="pk_credentials"),
         sa.UniqueConstraint("email", name="uq_credentials_email"),
     )
@@ -69,17 +73,25 @@ def upgrade() -> None:
         sa.Column("provider", sa.String(32), nullable=False),
         sa.Column("provider_user_id", sa.String(255), nullable=False),
         sa.Column("provider_email", postgresql.CITEXT(), nullable=True),
-        sa.Column("provider_email_verified", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column(
+            "provider_email_verified", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
         sa.Column("provider_username", sa.String(255), nullable=True),
         sa.Column("access_token_enc", sa.Text(), nullable=True),
         sa.Column("refresh_token_enc", sa.Text(), nullable=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("scopes", postgresql.ARRAY(sa.Text()), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_oauth_accounts_user_id_credentials", ondelete="CASCADE",
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_oauth_accounts_user_id_credentials",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_oauth_accounts"),
         sa.UniqueConstraint("provider", "provider_user_id", name="uq_oauth_provider_provider_user"),
@@ -101,13 +113,18 @@ def upgrade() -> None:
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("revoked_reason", sa.String(64), nullable=True),
         sa.Column("replaced_by_id", postgresql.UUID(as_uuid=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_refresh_tokens_user_id_credentials", ondelete="CASCADE",
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.ForeignKeyConstraint(
-            ["replaced_by_id"], ["refresh_tokens.id"],
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_refresh_tokens_user_id_credentials",
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["replaced_by_id"],
+            ["refresh_tokens.id"],
             name="fk_refresh_tokens_replaced_by_id_refresh_tokens",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_refresh_tokens"),
@@ -129,15 +146,21 @@ def upgrade() -> None:
         sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ip_address", postgresql.INET(), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_mfa_challenges_user_id_credentials", ondelete="CASCADE",
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_mfa_challenges_user_id_credentials",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_mfa_challenges"),
     )
     op.create_index(
-        "ix_mfa_user_purpose", "mfa_challenges", ["user_id", "purpose"],
+        "ix_mfa_user_purpose",
+        "mfa_challenges",
+        ["user_id", "purpose"],
         postgresql_where=sa.text("consumed_at IS NULL"),
     )
     op.create_index("ix_mfa_expires", "mfa_challenges", ["expires_at"])
@@ -150,10 +173,14 @@ def upgrade() -> None:
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ip_address", postgresql.INET(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_email_verifications_user_id_credentials", ondelete="CASCADE",
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_email_verifications_user_id_credentials",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_email_verifications"),
         sa.UniqueConstraint("token_hash", name="uq_email_verifications_token_hash"),
@@ -168,10 +195,14 @@ def upgrade() -> None:
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("requested_ip", postgresql.INET(), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_password_resets_user_id_credentials", ondelete="CASCADE",
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_password_resets_user_id_credentials",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_password_resets"),
         sa.UniqueConstraint("token_hash", name="uq_password_resets_token_hash"),
@@ -186,7 +217,9 @@ def upgrade() -> None:
         sa.Column("user_agent", sa.Text(), nullable=True),
         sa.Column("failure_reason", sa.String(64), nullable=True),
         sa.Column("aal_attempted", sa.String(8), nullable=True),
-        sa.Column("attempted_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "attempted_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name="pk_login_attempts"),
     )
     op.create_index("ix_login_email_time", "login_attempts", ["email", "attempted_at"])
@@ -202,17 +235,25 @@ def upgrade() -> None:
         sa.Column("ip_address", postgresql.INET(), nullable=True),
         sa.Column("user_agent", sa.Text(), nullable=True),
         sa.Column("aal", sa.String(8), nullable=True),
-        sa.Column("last_seen_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "last_seen_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("idle_timeout_minutes", sa.Integer(), nullable=False, server_default="30"),
         sa.Column("absolute_timeout_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["credentials.user_id"],
-            name="fk_active_sessions_user_id_credentials", ondelete="CASCADE",
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.ForeignKeyConstraint(
-            ["refresh_token_id"], ["refresh_tokens.id"],
-            name="fk_active_sessions_refresh_token_id_refresh_tokens", ondelete="CASCADE",
+            ["user_id"],
+            ["credentials.user_id"],
+            name="fk_active_sessions_user_id_credentials",
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["refresh_token_id"],
+            ["refresh_tokens.id"],
+            name="fk_active_sessions_refresh_token_id_refresh_tokens",
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_active_sessions"),
     )
@@ -227,14 +268,18 @@ def upgrade() -> None:
         sa.Column("public_key", sa.Text(), nullable=False),
         sa.Column("private_key_enc", sa.Text(), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
-        sa.Column("activated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "activated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("rotated_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id", name="pk_jwt_keys"),
         sa.UniqueConstraint("kid", name="uq_jwt_keys_kid"),
     )
     op.create_index(
-        "ix_jwt_keys_active", "jwt_keys", ["is_active"],
+        "ix_jwt_keys_active",
+        "jwt_keys",
+        ["is_active"],
         postgresql_where=sa.text("is_active = TRUE"),
     )
 
@@ -245,13 +290,17 @@ def upgrade() -> None:
         sa.Column("aggregate_id", sa.String(128), nullable=False),
         sa.Column("event_type", sa.String(64), nullable=False),
         sa.Column("payload", postgresql.JSONB(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("publish_attempts", sa.Integer(), nullable=False, server_default="0"),
         sa.PrimaryKeyConstraint("id", name="pk_outbox_events"),
     )
     op.create_index(
-        "ix_outbox_unpublished", "outbox_events", ["created_at"],
+        "ix_outbox_unpublished",
+        "outbox_events",
+        ["created_at"],
         postgresql_where=sa.text("published_at IS NULL"),
     )
 

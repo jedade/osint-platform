@@ -9,7 +9,7 @@ LLM-narrated finding auditable and replayable.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar, Generic, Literal, Protocol, TypeVar, runtime_checkable
+from typing import ClassVar, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -29,7 +29,7 @@ class LLMInvalidOutputError(LLMError):
 
 
 @dataclass(slots=True)
-class StructuredResponse(Generic[T]):
+class StructuredResponse[T: BaseModel]:
     """Schema-validated LLM response with full provenance."""
 
     parsed: T

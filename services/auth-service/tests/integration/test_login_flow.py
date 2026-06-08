@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import text
-
 from auth_service.db.session import engine
+from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
 
@@ -86,9 +85,7 @@ async def test_login_progressive_lockout_after_5_failures(app_client) -> None:
         )
 
     # Even the correct password is now refused
-    r = await app_client.post(
-        "/api/v1/auth/login", json={"email": email, "password": pw}
-    )
+    r = await app_client.post("/api/v1/auth/login", json={"email": email, "password": pw})
     assert r.status_code == 401
     # Confirm the lock was set on the row
     async with engine.begin() as conn:

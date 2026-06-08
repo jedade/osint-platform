@@ -6,14 +6,14 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from auth_service.config import get_settings
+
+# Import models so they register on Base.metadata
+from auth_service.db import models  # noqa: F401
+from auth_service.db.base import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from auth_service.config import get_settings
-from auth_service.db.base import Base
-# Import models so they register on Base.metadata
-from auth_service.db import models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

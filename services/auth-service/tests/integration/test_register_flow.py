@@ -23,12 +23,13 @@ async def test_register_creates_credentials_and_emits_outbox(app_client) -> None
     assert "access_token" not in body
 
     # Outbox should have a `user.registered` event
-    from sqlalchemy import text
     from auth_service.db.session import engine
+    from sqlalchemy import text
+
     async with engine.begin() as conn:
-        rows = (await conn.execute(text(
-            "SELECT event_type FROM outbox_events ORDER BY id"
-        ))).fetchall()
+        rows = (
+            await conn.execute(text("SELECT event_type FROM outbox_events ORDER BY id"))
+        ).fetchall()
     assert any(r[0] == "user.registered" for r in rows)
 
 

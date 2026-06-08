@@ -9,11 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from osint_common.errors import BusinessRuleError, ConflictError, NotFoundError
-
 from iam_service.domain.audit_service import AuditService
 from iam_service.repositories.memberships import MembershipRepository
 from iam_service.repositories.roles import RoleRepository
+from osint_common.errors import BusinessRuleError, NotFoundError
 
 
 @dataclass(slots=True)
@@ -46,7 +45,9 @@ class MembershipService:
             raise NotFoundError("role")
 
         # Invariant: don't strip the last owner.
-        await self._guard_last_owner(organization_id, user_id, leaving=False, new_role_slug=new_role.slug)
+        await self._guard_last_owner(
+            organization_id, user_id, leaving=False, new_role_slug=new_role.slug
+        )
 
         old_role_id = membership.role_id
         await self.memberships.update_role(membership.id, role_id=new_role_id)
@@ -112,6 +113,4 @@ class MembershipService:
         if leaving and len(owner_memberships) == 1:
             raise BusinessRuleError("cannot remove the last owner of the organization")
         if not leaving and new_role_slug != "owner" and len(owner_memberships) == 1:
-            raise BusinessRuleError(
-                "cannot demote the last owner; promote another member first"
-            )
+            raise BusinessRuleError("cannot demote the last owner; promote another member first")

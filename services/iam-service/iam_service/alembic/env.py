@@ -6,13 +6,12 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from iam_service.config import get_settings
+from iam_service.db import models  # noqa: F401  (register on metadata)
+from iam_service.db.base import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from iam_service.config import get_settings
-from iam_service.db.base import Base
-from iam_service.db import models  # noqa: F401  (register on metadata)
 
 config = context.config
 if config.config_file_name is not None:

@@ -23,9 +23,10 @@ Why server-side?
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 from uuid import UUID
 
 
@@ -34,43 +35,44 @@ from uuid import UUID
 # ---------------------------------------------------------------------------
 @dataclass(slots=True)
 class AssetIP:
-    value: str               # "104.21.48.21"
-    version: int             # 4 or 6
+    value: str  # "104.21.48.21"
+    version: int  # 4 or 6
     ttl: int | None = None
 
 
 @dataclass(slots=True)
 class AssetMailServer:
-    value: str               # "aspmx.l.google.com"
+    value: str  # "aspmx.l.google.com"
     priority: int | None = None
-    raw: str = ""            # full MX line as returned by the resolver
+    raw: str = ""  # full MX line as returned by the resolver
 
 
 @dataclass(slots=True)
 class AssetNameServer:
-    value: str               # "ns1.cloudflare.com"
+    value: str  # "ns1.cloudflare.com"
     ttl: int | None = None
 
 
 @dataclass(slots=True)
 class AssetAlias:
     """CNAME — one record points to another name."""
-    value: str               # target of the CNAME
+
+    value: str  # target of the CNAME
     ttl: int | None = None
 
 
 @dataclass(slots=True)
 class AssetTxtRecord:
-    kind: str                # "spf" | "dmarc" | "dkim" | "mta_sts" | "other"
+    kind: str  # "spf" | "dmarc" | "dkim" | "mta_sts" | "other"
     raw: str
     parsed: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
 class AssetSubdomain:
-    value: str               # "staging-old.acme.com"
+    value: str  # "staging-old.acme.com"
     sources: list[str] = field(default_factory=list)  # tool slugs that confirmed it
-    wildcard: bool = False   # value starts with "*."
+    wildcard: bool = False  # value starts with "*."
 
 
 @dataclass(slots=True)
@@ -145,7 +147,7 @@ def _handle_dns(derived: DerivedAssets, output: dict[str, Any]) -> None:
                 derived.aliases.append(AssetAlias(value=host, ttl=ttl))
 
     # TXT analysis — keep only parsed kinds (spf/dmarc/dkim/mta_sts).
-    for t in (output.get("txt_analysis") or []):
+    for t in output.get("txt_analysis") or []:
         kind = t.get("kind", "other")
         if kind == "other":
             continue
@@ -203,6 +205,7 @@ _ENGINE_HANDLERS: dict[str, Callable[[DerivedAssets, dict[str, Any]], None]] = {
 @dataclass(slots=True)
 class EngineRunPayload:
     """A normalized engine run that contributes to the inventory."""
+
     engine_slug: str
     output: dict[str, Any] | None
 

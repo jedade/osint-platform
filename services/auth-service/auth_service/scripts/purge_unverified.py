@@ -24,17 +24,16 @@ Wire as a daily cron (k8s CronJob in prod, arq scheduled task in dev):
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from sqlalchemy import delete, select
-
-from osint_common.events import EventEnvelope, EventType
 
 from auth_service.config import get_settings
 from auth_service.db.models import Credentials
 from auth_service.db.session import SessionFactory
 from auth_service.repositories.outbox import OutboxRepository
+from osint_common.events import EventEnvelope, EventType
 
 logger = structlog.get_logger(__name__)
 
@@ -43,7 +42,7 @@ async def purge_unverified(*, ttl_days: int | None = None) -> int:
     """Returns the number of rows purged. Safe to call as often as you want."""
     settings = get_settings()
     ttl = ttl_days if ttl_days is not None else settings.UNVERIFIED_TTL_DAYS
-    cutoff = datetime.now(timezone.utc) - timedelta(days=ttl)
+    cutoff = datetime.now(UTC) - timedelta(days=ttl)
 
     async with SessionFactory() as session:
         # Find candidates first so we can emit one outbox event per user before
@@ -77,7 +76,7 @@ async def purge_unverified(*, ttl_days: int | None = None) -> int:
         # `users` rows when it consumes the outbox event.
         await session.execute(
             delete(Credentials).where(
-                Credentials.id.in_([c.id for c in rows]),
+                Credentials.user_id.in_([c.user_id for c in rows]),
             )
         )
         await session.commit()

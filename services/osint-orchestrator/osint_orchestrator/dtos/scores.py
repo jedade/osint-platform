@@ -23,6 +23,7 @@ class ScanScoreDTO(BaseModel):
 
 class ScoreHistoryPointDTO(BaseModel):
     """Compact row for the trend curve (no penalties detail)."""
+
     model_config = ConfigDict(extra="forbid")
     scan_id: UUID
     total: int

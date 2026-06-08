@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from osint_common.authz import assert_org_member
 from osint_common.llm.base import LLMError
-
 from osint_orchestrator.deps import AuthCtxDep, LLMRouterDep
 from osint_orchestrator.domain.assistant_service import AssistantService
 

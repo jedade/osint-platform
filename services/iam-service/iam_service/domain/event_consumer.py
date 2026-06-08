@@ -16,13 +16,12 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass
+from typing import Any, cast
 from uuid import UUID
 
 import structlog
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
-
-from osint_common.events import EventEnvelope, EventType
 
 from iam_service.config import Settings
 from iam_service.domain.audit_service import AuditService
@@ -34,6 +33,7 @@ from iam_service.repositories.organizations import OrganizationRepository
 from iam_service.repositories.processed_events import ProcessedEventRepository
 from iam_service.repositories.roles import RoleRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.events import EventEnvelope, EventType
 
 logger = structlog.get_logger(__name__)
 
@@ -54,7 +54,7 @@ class EventConsumer:
             except asyncio.CancelledError:
                 logger.info("event_consumer_stopping")
                 raise
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 logger.error("event_consumer_loop_error", error=str(e))
                 await asyncio.sleep(2)
 
@@ -62,20 +62,28 @@ class EventConsumer:
         stream = self.settings.EVENT_STREAM_USER
         try:
             await self.redis.xgroup_create(
-                stream, self.settings.EVENT_CONSUMER_GROUP, id="0", mkstream=True,
+                stream,
+                self.settings.EVENT_CONSUMER_GROUP,
+                id="0",
+                mkstream=True,
             )
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             # BUSYGROUP means already exists — fine.
             if "BUSYGROUP" not in str(e):
                 logger.warning("consumer_group_create_warning", error=str(e))
 
     async def _consume_once(self) -> None:
-        messages = await self.redis.xreadgroup(
-            groupname=self.settings.EVENT_CONSUMER_GROUP,
-            consumername=self.settings.EVENT_CONSUMER_NAME,
-            streams={self.settings.EVENT_STREAM_USER: ">"},
-            count=20,
-            block=self.block_ms,
+        # redis-py types xreadgroup's result loosely ; on le typed explicitement
+        # (liste de (stream, liste de (msg_id, champs))).
+        messages = cast(
+            "list[tuple[Any, list[tuple[Any, dict[str, Any]]]]]",
+            await self.redis.xreadgroup(
+                groupname=self.settings.EVENT_CONSUMER_GROUP,
+                consumername=self.settings.EVENT_CONSUMER_NAME,
+                streams={self.settings.EVENT_STREAM_USER: ">"},
+                count=20,
+                block=self.block_ms,
+            ),
         )
         if not messages:
             return
@@ -97,8 +105,11 @@ class EventConsumer:
                     if k in ("envelope", b"envelope"):
                         raw = v.decode() if isinstance(v, bytes) else v
                         break
+            if raw is None:
+                logger.error("event_parse_failed", error="no envelope field")
+                return True  # malformed message — drop it (ack to skip)
             envelope = EventEnvelope.model_validate(json.loads(raw))
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.error("event_parse_failed", error=str(e))
             return True  # malformed message — drop it (ack to skip)
 
@@ -116,7 +127,7 @@ class EventConsumer:
                         await users.hard_delete(user_id)
                         await session.commit()
                         logger.info("user_purged_unverified_consumed", user_id=str(user_id))
-                except Exception:  # noqa: BLE001
+                except Exception:
                     logger.exception("user_purged_unverified_failed", user_id=envelope.aggregate_id)
                     await session.rollback()
                     return False
@@ -147,7 +158,7 @@ class EventConsumer:
                 )
                 await session.commit()
                 return True
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 await session.rollback()
                 logger.error("event_handler_failed", event_id=str(envelope.event_id), error=str(e))
                 return False

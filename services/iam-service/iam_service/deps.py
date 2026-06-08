@@ -8,15 +8,13 @@ the alternative entry point for direct service-to-service calls.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from datetime import UTC
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, Request, status
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from osint_common.auth.context import AAL, AuthContext
 
 from iam_service.config import Settings, get_settings
 from iam_service.db.session import get_session
@@ -36,6 +34,7 @@ from iam_service.repositories.permissions import PermissionRepository
 from iam_service.repositories.policy_signing import PolicySigningRepository
 from iam_service.repositories.roles import RoleRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.auth.context import AAL, AuthContext
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -119,8 +118,11 @@ def get_invitation_service(
     audit: Annotated[AuditService, Depends(get_audit_service)],
 ) -> InvitationService:
     return InvitationService(
-        settings=settings, invitations=invitations,
-        memberships=memberships, roles=roles, audit=audit,
+        settings=settings,
+        invitations=invitations,
+        memberships=memberships,
+        roles=roles,
+        audit=audit,
     )
 
 
@@ -174,21 +176,16 @@ async def auth_context(
     if not x_user_id or not x_user_email or not x_session_id or not x_jti:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="missing auth headers")
 
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc)
+    from datetime import datetime
+
+    now = datetime.now(UTC)
     # `iat` (issued_at) is the access-token mint time. Use it as a proxy for
     # "last full auth" — access tokens are short-lived (15 min), so if the
     # MFA was older than the access token, the refresh path would have
     # re-validated AAL2 anyway. Good enough for NIST §7.2 (12h reauth budget),
     # pessimistic but safe. A dedicated `auth_time` claim could replace this.
-    issued_at = (
-        datetime.fromtimestamp(int(x_issued_at), tz=timezone.utc)
-        if x_issued_at else now
-    )
-    expires_at = (
-        datetime.fromtimestamp(int(x_expires_at), tz=timezone.utc)
-        if x_expires_at else now
-    )
+    issued_at = datetime.fromtimestamp(int(x_issued_at), tz=UTC) if x_issued_at else now
+    expires_at = datetime.fromtimestamp(int(x_expires_at), tz=UTC) if x_expires_at else now
     return AuthContext(
         user_id=UUID(x_user_id),
         email=x_user_email,
@@ -230,9 +227,11 @@ async def require_policy_signed(
     org = await orgs.get(ctx.active_org_id)
     if org is None or org.deleted_at is not None:
         from osint_common.errors import NotFoundError
+
         raise NotFoundError("organization")
-    from osint_common.authz import assert_policy_signed
     from iam_service.domain.policy_versions import CURRENT_POLICY_VERSION
+    from osint_common.authz import assert_policy_signed
+
     signed = org.policy_signed_at is not None
     needs_resign = signed and (org.policy_version != CURRENT_POLICY_VERSION)
     assert_policy_signed(

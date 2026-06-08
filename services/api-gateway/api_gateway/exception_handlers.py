@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import FastAPI, Request
@@ -21,7 +21,7 @@ def _envelope(*, code: str, message: str, request_id, details: dict | None = Non
             "message": message,
             "details": details or {},
             "request_id": str(request_id),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "docs_url": f"https://docs.osint-platform.com/errors/{code}",
         }
     }
@@ -36,8 +36,9 @@ def register(app: FastAPI) -> None:
             headers["Retry-After"] = str(exc.retry_after_seconds)
         return JSONResponse(
             status_code=exc.http_status,
-            content=_envelope(code=exc.code.value, message=exc.message,
-                              request_id=rid, details=exc.details),
+            content=_envelope(
+                code=exc.code.value, message=exc.message, request_id=rid, details=exc.details
+            ),
             headers=headers,
         )
 
@@ -54,6 +55,8 @@ def register(app: FastAPI) -> None:
         return JSONResponse(
             status_code=500,
             content=_envelope(
-                code=ErrorCode.INTERNAL_ERROR.value, message="Internal error", request_id=rid,
+                code=ErrorCode.INTERNAL_ERROR.value,
+                message="Internal error",
+                request_id=rid,
             ),
         )

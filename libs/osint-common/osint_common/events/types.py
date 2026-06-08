@@ -10,7 +10,7 @@ Event names use a `<aggregate>.<verb>` past-tense convention:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
@@ -68,9 +68,9 @@ class EventEnvelope(BaseModel):
 
     event_id: UUID = Field(default_factory=uuid4)
     event_type: EventType
-    occurred_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    occurred_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     producer_service: str
-    aggregate_type: str       # e.g. "user", "organization"
+    aggregate_type: str  # e.g. "user", "organization"
     aggregate_id: str
     correlation_id: UUID | None = None
     schema_version: int = 1

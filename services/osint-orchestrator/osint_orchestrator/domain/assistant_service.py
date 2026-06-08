@@ -20,7 +20,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from osint_common.llm.base import LLMError
 from osint_common.llm.router import LLMRouter
-
 from osint_orchestrator.domain.prompts import (
     ASSISTANT_PROMPT_VERSION,
     ASSISTANT_SYSTEM,

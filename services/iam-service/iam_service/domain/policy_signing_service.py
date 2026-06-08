@@ -20,22 +20,13 @@ Compliance:
 
 from __future__ import annotations
 
-import secrets
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Literal
-from uuid import UUID
-
 import hashlib
 import hmac
-
-from osint_common.crypto import constant_time_compare
-from osint_common.errors import (
-    AuthenticationError,
-    BusinessRuleError,
-    NotFoundError,
-    ValidationError,
-)
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID
 
 from iam_service.config import Settings
 from iam_service.db.models import Organization
@@ -49,6 +40,14 @@ from iam_service.repositories.organizations import OrganizationRepository
 from iam_service.repositories.policy_signing import PolicySigningRepository
 from iam_service.repositories.roles import RoleRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.crypto import constant_time_compare
+from osint_common.errors import (
+    AuthenticationError,
+    BusinessRuleError,
+    NotFoundError,
+    ValidationError,
+)
+
 
 # SHA-256 + constant-time compare for the OTP. Same rationale as the auth
 # MFA code: 10^6 entropy + ≤ 5 attempts + 10-min TTL — a slow KDF buys
@@ -66,7 +65,7 @@ _DUMMY_HASH = _hash_code("000000")  # for timing-flat "not found" branch
 
 
 def _gen_code(digits: int = 6) -> str:
-    return f"{secrets.randbelow(10 ** digits):0{digits}d}"
+    return f"{secrets.randbelow(10**digits):0{digits}d}"
 
 
 @dataclass(slots=True)
@@ -161,7 +160,7 @@ class PolicySigningService:
             _verify_code("000000", _DUMMY_HASH)  # timing-stable
             raise AuthenticationError("invalid or expired code")
 
-        if challenge.expires_at < datetime.now(timezone.utc):
+        if challenge.expires_at < datetime.now(UTC):
             raise AuthenticationError("code expired")
         if challenge.attempts >= challenge.max_attempts:
             await self.challenges.consume(challenge.id)
@@ -224,7 +223,7 @@ class PolicySigningService:
         ip: str | None,
         user_agent: str | None,
     ) -> Organization:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         org.policy_signed_at = now
         org.policy_version = CURRENT_POLICY_VERSION
         org.policy_locale = policy_locale

@@ -16,12 +16,8 @@ def _b64(nbytes: int) -> str:
 
 # Keep stable across processes within a test session
 JWT_MASTER_KEY = os.environ.get("__TEST_JWT_MASTER_KEY") or _b64(32)
-FIELD_ENCRYPTION_MASTER_KEY = (
-    os.environ.get("__TEST_FIELD_ENCRYPTION_MASTER_KEY") or _b64(32)
-)
-INTER_SERVICE_HMAC_SECRET = (
-    os.environ.get("__TEST_INTER_SERVICE_HMAC_SECRET") or _b64(64)
-)
+FIELD_ENCRYPTION_MASTER_KEY = os.environ.get("__TEST_FIELD_ENCRYPTION_MASTER_KEY") or _b64(32)
+INTER_SERVICE_HMAC_SECRET = os.environ.get("__TEST_INTER_SERVICE_HMAC_SECRET") or _b64(64)
 
 
 def export_secret_env() -> None:

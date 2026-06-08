@@ -2,20 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
-
-from osint_common.auth.context import AAL
-from osint_common.authz import (
-    assert_aal_sufficient,
-    assert_org_member,
-    assert_permission,
-    assert_recent_full_auth,
-)
-from osint_common.errors import NotFoundError
-from osint_common.events import EventEnvelope, EventType
 
 from iam_service.deps import (
     AuthCtxDep,
@@ -30,6 +21,7 @@ from iam_service.deps import (
     user_agent,
 )
 from iam_service.domain.audit_service import AuditService
+from iam_service.domain.policy_versions import CURRENT_POLICY_VERSION
 from iam_service.dtos.user import (
     MeOrgContextDTO,
     MeResponseDTO,
@@ -38,12 +30,18 @@ from iam_service.dtos.user import (
     UserSelfDTO,
     UserUpdateRequest,
 )
-from iam_service.domain.policy_versions import CURRENT_POLICY_VERSION
-from iam_service.repositories.organizations import OrganizationRepository
 from iam_service.email.sender import EmailSender
 from iam_service.repositories.memberships import MembershipRepository
+from iam_service.repositories.organizations import OrganizationRepository
 from iam_service.repositories.outbox import OutboxRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.auth.context import AAL
+from osint_common.authz import (
+    assert_aal_sufficient,
+    assert_recent_full_auth,
+)
+from osint_common.errors import NotFoundError
+from osint_common.events import EventEnvelope, EventType
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -82,8 +80,7 @@ async def me(
         org = await orgs.get(ctx.active_org_id)
         if org is not None and org.deleted_at is None:
             signed = (
-                org.policy_signed_at is not None
-                and org.policy_version == CURRENT_POLICY_VERSION
+                org.policy_signed_at is not None and org.policy_version == CURRENT_POLICY_VERSION
             )
             needs_resign = org.policy_signed_at is not None and not signed
             active_org = MeOrgContextDTO(
@@ -209,7 +206,7 @@ async def delete_me(
     assert_aal_sufficient(ctx, AAL.AAL2)
     assert_recent_full_auth(ctx, max_age_hours=12)
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     user = await users.get(ctx.user_id)
     if user is None:
@@ -217,7 +214,7 @@ async def delete_me(
 
     await users.soft_delete(ctx.user_id)
 
-    grace_until = datetime.now(timezone.utc) + timedelta(days=settings.DELETION_GRACE_DAYS)
+    grace_until = datetime.now(UTC) + timedelta(days=settings.DELETION_GRACE_DAYS)
 
     await outbox.append(
         EventEnvelope(

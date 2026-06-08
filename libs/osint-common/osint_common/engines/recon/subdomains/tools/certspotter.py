@@ -19,7 +19,7 @@ Free-tier limits:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import ClassVar
 
 from osint_common.engines.base import (
@@ -84,7 +84,7 @@ class CertSpotterTool:
                 )
             body_bytes = resp.content
             issuances = resp.json()
-        except Exception as e:  # noqa: BLE001 — boundary
+        except Exception as e:
             soft_errors.append(f"certspotter fetch failed: {type(e).__name__}")
             return ToolResult(
                 normalized={"subdomains": []},
@@ -98,7 +98,7 @@ class CertSpotterTool:
         raw_sources = [
             RawSource(
                 tool_slug=self.slug,
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
                 content_type="application/json",
                 content=body_bytes[:max_raw],
                 citation_label=f"certspotter:{domain}",

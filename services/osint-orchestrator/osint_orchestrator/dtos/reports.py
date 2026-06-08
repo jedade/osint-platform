@@ -38,6 +38,7 @@ class ReportDTO(BaseModel):
 
 class ReportStatusDTO(BaseModel):
     """Lightweight poll endpoint payload — tells the SPA whether to retry."""
+
     model_config = ConfigDict(extra="forbid")
     scan_id: UUID
     ready: bool

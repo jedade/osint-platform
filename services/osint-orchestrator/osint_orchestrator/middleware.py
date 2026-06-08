@@ -11,7 +11,6 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp
 
 from osint_common.security_headers import SECURITY_HEADERS
-
 from osint_orchestrator.db.session import SessionFactory
 
 

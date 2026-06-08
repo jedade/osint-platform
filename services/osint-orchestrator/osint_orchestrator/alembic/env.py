@@ -6,13 +6,12 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from osint_orchestrator.config import get_settings
+from osint_orchestrator.db import models  # noqa: F401  (register on metadata)
+from osint_orchestrator.db.base import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from osint_orchestrator.config import get_settings
-from osint_orchestrator.db.base import Base
-from osint_orchestrator.db import models  # noqa: F401  (register on metadata)
 
 config = context.config
 if config.config_file_name is not None:

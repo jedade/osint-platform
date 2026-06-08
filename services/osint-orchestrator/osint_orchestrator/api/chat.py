@@ -11,7 +11,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from osint_common.authz import assert_org_member, assert_permission
 from osint_common.errors import NotFoundError
 from osint_common.llm.base import LLMError
-
 from osint_orchestrator.deps import (
     AuthCtxDep,
     LLMRouterDep,

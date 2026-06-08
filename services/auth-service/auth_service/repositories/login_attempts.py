@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +36,7 @@ class LoginAttemptRepository:
         )
 
     async def recent_failures_for_email(self, email: str, *, since_minutes: int) -> int:
-        cutoff = datetime.now(timezone.utc) - timedelta(minutes=since_minutes)
+        cutoff = datetime.now(UTC) - timedelta(minutes=since_minutes)
         stmt = (
             select(func.count())
             .select_from(LoginAttempt)

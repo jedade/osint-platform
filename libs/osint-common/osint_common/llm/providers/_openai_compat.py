@@ -62,12 +62,11 @@ def _clean_llm_json(raw: str) -> str:
         first = text.find("{")
         last = text.rfind("}")
         if first != -1 and last != -1 and last > first:
-            text = text[first:last + 1]
-    text = _TRAILING_COMMA_RE.sub(r"\1", text)
-    return text
+            text = text[first : last + 1]
+    return _TRAILING_COMMA_RE.sub(r"\1", text)
 
 
-async def openai_compat_chat(
+async def openai_compat_chat[T: BaseModel](
     *,
     provider_name: str,
     base_url: str,

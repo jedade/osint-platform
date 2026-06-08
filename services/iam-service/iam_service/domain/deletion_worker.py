@@ -22,18 +22,17 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from osint_common.events import EventEnvelope, EventType
-
 from iam_service.config import Settings
 from iam_service.db.models import User
 from iam_service.repositories.audit_logs import AuditLogRepository
 from iam_service.repositories.outbox import OutboxRepository
+from osint_common.events import EventEnvelope, EventType
 
 logger = structlog.get_logger(__name__)
 
@@ -56,13 +55,13 @@ class DeletionWorker:
             except asyncio.CancelledError:
                 logger.info("deletion_worker_stopping")
                 raise
-            except Exception as e:  # noqa: BLE001 — loop must survive
+            except Exception as e:
                 logger.error("deletion_worker_error", error=str(e))
             await asyncio.sleep(self.interval_seconds)
 
     async def run_once(self) -> int:
         """Single pass. Returns the count of purged users."""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=self.settings.DELETION_GRACE_DAYS)
+        cutoff = datetime.now(UTC) - timedelta(days=self.settings.DELETION_GRACE_DAYS)
         purged = 0
 
         async with self.session_factory() as session:
@@ -80,7 +79,7 @@ class DeletionWorker:
                 audit = AuditLogRepository(session)
                 outbox = OutboxRepository(session)
 
-                for user_id, email, full_name in rows:
+                for user_id, _email, _full_name in rows:
                     # 1. Audit + outbox event BEFORE the hard-delete so we still
                     #    have the row (some auditors prefer this even though we
                     #    only persist the user_id, never PII like email).

@@ -7,15 +7,8 @@ is returned ONCE so the API/email layer can deliver the link.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
-
-from osint_common.crypto import random_token, sha256_hex
-from osint_common.errors import (
-    AuthenticationError,
-    BusinessRuleError,
-    NotFoundError,
-)
 
 from iam_service.config import Settings
 from iam_service.db.models import Invitation
@@ -23,6 +16,12 @@ from iam_service.domain.audit_service import AuditService
 from iam_service.repositories.invitations import InvitationRepository
 from iam_service.repositories.memberships import MembershipRepository
 from iam_service.repositories.roles import RoleRepository
+from osint_common.crypto import random_token, sha256_hex
+from osint_common.errors import (
+    AuthenticationError,
+    BusinessRuleError,
+    NotFoundError,
+)
 
 
 @dataclass(slots=True)
@@ -51,7 +50,9 @@ class InvitationService:
     ) -> IssuedInvitation:
         # Role must be valid for this org
         role = await self.roles.get(role_id)
-        if role is None or (role.organization_id is not None and role.organization_id != organization_id):
+        if role is None or (
+            role.organization_id is not None and role.organization_id != organization_id
+        ):
             raise NotFoundError("role")
 
         # Don't re-invite an existing pending invitation (refresh instead).
@@ -92,7 +93,7 @@ class InvitationService:
         invitation = await self.invitations.get_pending_by_token(sha256_hex(token))
         if invitation is None:
             raise AuthenticationError("invalid or used invitation")
-        if invitation.expires_at < datetime.now(timezone.utc):
+        if invitation.expires_at < datetime.now(UTC):
             raise AuthenticationError("invitation expired")
         if invitation.email.lower() != accepting_user_email.lower():
             # Anti-redirect: only the invited email can accept.

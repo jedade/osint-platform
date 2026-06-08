@@ -8,9 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class MFAVerifyRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
-        json_schema_extra={
-            "examples": [{"mfa_token": "<JWT from /auth/login>", "code": "123456"}]
-        },
+        json_schema_extra={"examples": [{"mfa_token": "<JWT from /auth/login>", "code": "123456"}]},
     )
 
     mfa_token: str = Field(..., description="Short-lived JWT returned by /auth/login.")

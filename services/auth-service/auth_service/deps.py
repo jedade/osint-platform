@@ -44,6 +44,7 @@ from auth_service.repositories.refresh_tokens import RefreshTokenRepository
 # App-scoped singletons (attached on app.state in main.py)
 # ---------------------------------------------------------------------------
 
+
 def get_redis(request: Request) -> Redis:
     return request.app.state.redis
 
@@ -76,6 +77,7 @@ RedisDep = Annotated[Redis, Depends(get_redis)]
 # ---------------------------------------------------------------------------
 # Repository providers
 # ---------------------------------------------------------------------------
+
 
 def get_creds_repo(s: SessionDep) -> CredentialsRepository:
     return CredentialsRepository(s)
@@ -117,6 +119,7 @@ def get_outbox_repo(s: SessionDep) -> OutboxRepository:
 # Domain service providers
 # ---------------------------------------------------------------------------
 
+
 def get_password_service(
     pwd_context: Annotated[CryptContext, Depends(get_pwd_context)],
 ) -> PasswordService:
@@ -154,9 +157,7 @@ def get_session_service(
     refresh_repo: Annotated[RefreshTokenRepository, Depends(get_refresh_repo)],
     session_repo: Annotated[ActiveSessionRepository, Depends(get_active_session_repo)],
 ) -> SessionService:
-    return SessionService(
-        settings=settings, refresh_repo=refresh_repo, session_repo=session_repo
-    )
+    return SessionService(settings=settings, refresh_repo=refresh_repo, session_repo=session_repo)
 
 
 def get_registration_service(
@@ -235,6 +236,7 @@ def get_password_reset_service(
 # Misc helpers
 # ---------------------------------------------------------------------------
 
+
 def client_ip(request: Request) -> str:
     """Best-effort IP extraction. Trusts the X-Forwarded-For header set by Caddy.
 
@@ -263,11 +265,11 @@ async def db_commit(session: AsyncSession) -> AsyncGenerator[None, None]:
 
 # Re-export for convenience
 __all__ = [
+    "RedisDep",
     "SessionDep",
     "SettingsDep",
-    "RedisDep",
+    "build_pwd_context",
     "client_ip",
-    "user_agent",
     "get_creds_repo",
     "get_email_sender",
     "get_email_verification_service",
@@ -283,5 +285,5 @@ __all__ = [
     "get_redis",
     "get_registration_service",
     "get_session_service",
-    "build_pwd_context",
+    "user_agent",
 ]

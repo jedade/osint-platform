@@ -12,18 +12,16 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from auth_service.clients.iam_client import IAMClient, IAMResolvedContext, IAMResolvedOrg
 
 from osint_common.hmac import HMACSigner
-
-from auth_service.clients.iam_client import IAMClient, IAMResolvedContext, IAMResolvedOrg
 
 
 def _make_client(transport: httpx.MockTransport, *, fail_open: bool = True) -> IAMClient:
     signer = HMACSigner(service_name="auth-service", secret=secrets.token_bytes(32))
-    client = IAMClient(base_url="http://iam-service:8000", signer=signer, fail_open=fail_open)
+    return IAMClient(base_url="http://iam-service:8000", signer=signer, fail_open=fail_open)
     # Inject our transport-mock by monkey-patching httpx.AsyncClient briefly
     # via the test fixture below.
-    return client
 
 
 @pytest.mark.asyncio
@@ -54,7 +52,7 @@ async def test_resolve_context_happy_path(monkeypatch) -> None:
 
     transport = httpx.MockTransport(handler)
 
-    def _make(*args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+    def _make(*args, **kwargs):
         kwargs["transport"] = transport
         return httpx.AsyncClient(*args, **kwargs)
 
@@ -87,7 +85,7 @@ async def test_fail_open_returns_empty_on_http_error(monkeypatch) -> None:
 
     transport = httpx.MockTransport(handler)
 
-    def _make(*args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+    def _make(*args, **kwargs):
         kwargs["transport"] = transport
         return httpx.AsyncClient(*args, **kwargs)
 
@@ -109,7 +107,7 @@ async def test_fail_closed_raises(monkeypatch) -> None:
 
     transport = httpx.MockTransport(handler)
 
-    def _make(*args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+    def _make(*args, **kwargs):
         kwargs["transport"] = transport
         return httpx.AsyncClient(*args, **kwargs)
 
@@ -132,6 +130,7 @@ def test_empty_context_factory() -> None:
 def test_resolved_org_strict_extra_forbid() -> None:
     """API3: must reject unknown fields in the IAM response."""
     from pydantic import ValidationError
+
     with pytest.raises(ValidationError):
         IAMResolvedOrg(
             organization_id=uuid4(),

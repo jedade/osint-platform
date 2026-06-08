@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -52,5 +52,5 @@ class ReportRepository:
         existing.provider = provider
         existing.model = model
         existing.prompt_version = prompt_version
-        existing.regenerated_at = datetime.now(timezone.utc)
+        existing.regenerated_at = datetime.now(UTC)
         return existing

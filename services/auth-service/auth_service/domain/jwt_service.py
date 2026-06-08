@@ -14,7 +14,7 @@ import json
 import secrets
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -23,13 +23,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 
-from osint_common.auth.context import AAL
-from osint_common.crypto import FieldCipher, derive_field_key
-from osint_common.errors import AuthenticationError
-
 from auth_service.config import Settings
 from auth_service.db.models import JWTKey
 from auth_service.repositories.jwt_keys import JWTKeyRepository
+from osint_common.auth.context import AAL
+from osint_common.crypto import FieldCipher, derive_field_key
+from osint_common.errors import AuthenticationError
 
 ALLOWED_ALGS = ("RS256",)
 KEY_LIFETIME_DAYS = 120  # 90 active + 30 grace
@@ -60,7 +59,9 @@ class JWTService:
         return self._materialize(row)
 
     def _materialize(self, row: JWTKey) -> _SigningMaterial:
-        private_pem = self._cipher().decrypt(row.private_key_enc, associated_data=f"kid:{row.kid}".encode())
+        private_pem = self._cipher().decrypt(
+            row.private_key_enc, associated_data=f"kid:{row.kid}".encode()
+        )
         private_key = serialization.load_pem_private_key(private_pem, password=None)
         if not isinstance(private_key, RSAPrivateKey):
             raise RuntimeError("stored private key is not RSA")
@@ -83,7 +84,7 @@ class JWTService:
         )
         kid = secrets.token_hex(8)
         encrypted_priv = self._cipher().encrypt(private_pem, associated_data=f"kid:{kid}".encode())
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = JWTKey(
             id=uuid4(),
             kid=kid,
@@ -190,7 +191,7 @@ class JWTService:
             raise AuthenticationError("missing kid")
 
         key_row = await self.keys_repo.get_by_kid(kid)
-        if key_row is None or key_row.expires_at < datetime.now(timezone.utc):
+        if key_row is None or key_row.expires_at < datetime.now(UTC):
             raise AuthenticationError("unknown or expired key")
         public_key = serialization.load_pem_public_key(key_row.public_key.encode())
 

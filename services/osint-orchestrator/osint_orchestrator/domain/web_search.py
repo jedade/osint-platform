@@ -24,11 +24,9 @@ DoS DDG and get the platform IP banned.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 from dataclasses import asdict, dataclass
-from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -40,38 +38,40 @@ logger = structlog.get_logger(__name__)
 
 # ---- Allowlist — only these domains can show up in the LLM citation set ----
 # Sorted by category for readability. Add new entries via PR after vetting.
-ALLOWED_HOSTS: frozenset[str] = frozenset({
-    # IETF / IANA — protocol standards
-    "datatracker.ietf.org",
-    "www.rfc-editor.org",
-    "www.iana.org",
-    # NIST — security standards
-    "csrc.nist.gov",
-    "nvd.nist.gov",
-    "www.nist.gov",
-    # MITRE — CVEs and ATT&CK
-    "cve.mitre.org",
-    "www.cve.org",
-    "attack.mitre.org",
-    # OWASP
-    "owasp.org",
-    "cheatsheetseries.owasp.org",
-    # ENISA / ANSSI / CISA — national / EU CERTs
-    "www.enisa.europa.eu",
-    "www.ssi.gouv.fr",
-    "cyber.gouv.fr",
-    "www.cisa.gov",
-    # CA/Browser Forum
-    "cabforum.org",
-    # Major vendor docs (mail/DNS-relevant)
-    "support.google.com",
-    "learn.microsoft.com",
-    "docs.cloudflare.com",
-    "www.cloudflare.com",
-    # MAAWG / DMARC-specific
-    "www.m3aawg.org",
-    "dmarc.org",
-})
+ALLOWED_HOSTS: frozenset[str] = frozenset(
+    {
+        # IETF / IANA — protocol standards
+        "datatracker.ietf.org",
+        "www.rfc-editor.org",
+        "www.iana.org",
+        # NIST — security standards
+        "csrc.nist.gov",
+        "nvd.nist.gov",
+        "www.nist.gov",
+        # MITRE — CVEs and ATT&CK
+        "cve.mitre.org",
+        "www.cve.org",
+        "attack.mitre.org",
+        # OWASP
+        "owasp.org",
+        "cheatsheetseries.owasp.org",
+        # ENISA / ANSSI / CISA — national / EU CERTs
+        "www.enisa.europa.eu",
+        "www.ssi.gouv.fr",
+        "cyber.gouv.fr",
+        "www.cisa.gov",
+        # CA/Browser Forum
+        "cabforum.org",
+        # Major vendor docs (mail/DNS-relevant)
+        "support.google.com",
+        "learn.microsoft.com",
+        "docs.cloudflare.com",
+        "www.cloudflare.com",
+        # MAAWG / DMARC-specific
+        "www.m3aawg.org",
+        "dmarc.org",
+    }
+)
 
 _RATE_LIMIT_PER_HOUR = 30
 _CACHE_TTL_SECONDS = 24 * 3600
@@ -94,12 +94,9 @@ def _is_allowed(url: str) -> bool:
         return False
     if not host:
         return False
-    if host in ALLOWED_HOSTS:
-        return True
-    # Allow exact-match subdomains of allowed hosts (e.g. docs.X under X).
-    # We do NOT allow arbitrary subdomains of foo.com just because foo.com is
-    # in the list — that's a hijack waiting to happen. Stick to exact match.
-    return False
+    # Exact host match only. We do NOT allow arbitrary subdomains of foo.com
+    # just because foo.com is in the list — that's a hijack waiting to happen.
+    return host in ALLOWED_HOSTS
 
 
 def _cache_key(query: str) -> str:
@@ -168,7 +165,7 @@ async def web_search(
             logger.warning("web_search_ddg_status", status=resp.status_code)
             return []
         html = resp.text
-    except (httpx.HTTPError, asyncio.TimeoutError) as e:
+    except (TimeoutError, httpx.HTTPError) as e:
         logger.warning("web_search_ddg_error", error=str(e))
         return []
 
@@ -182,7 +179,7 @@ async def web_search(
 
 
 # ---- HTML parsing — minimal, regex-based ----------------------------------
-import re
+import re  # noqa: E402 — regroupé avec la section parsing HTML ci-dessous
 
 # DDG HTML result block:
 #   <a rel="nofollow" class="result__a" href="HREF">TITLE</a>
@@ -206,7 +203,8 @@ def _unwrap_ddg_redirect(href: str) -> str:
     We extract the `uddg` param so the final allowlist check is on the real
     destination, not on duckduckgo.com.
     """
-    from urllib.parse import parse_qs, urlparse, unquote
+    from urllib.parse import parse_qs, unquote, urlparse
+
     if href.startswith("//"):
         href = "https:" + href
     if "duckduckgo.com/l/" in href:
@@ -215,7 +213,7 @@ def _unwrap_ddg_redirect(href: str) -> str:
             target = qs.get("uddg", [None])[0]
             if target:
                 return unquote(target)
-        except Exception:  # noqa: BLE001
+        except Exception:
             return href
     return href
 
@@ -239,5 +237,5 @@ def _parse_ddg_html(html: str, *, max_allowed: int) -> list[WebRef]:
 async def _safe_redis(awaitable, *, default=None):
     try:
         return await awaitable
-    except Exception:  # noqa: BLE001 — Redis is best-effort, never block
+    except Exception:
         return default

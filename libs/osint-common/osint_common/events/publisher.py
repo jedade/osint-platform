@@ -44,7 +44,7 @@ class RedisStreamsPublisher:
         }
         msg_id: bytes | str = await self.redis.xadd(
             stream,
-            payload,
+            payload,  # type: ignore[arg-type]  # redis xadd accepte des valeurs str
             maxlen=self.max_stream_length,
             approximate=True,
         )
@@ -81,7 +81,7 @@ class OutboxPublisher:
         for outbox_id, envelope in rows:
             try:
                 await self.publisher.publish(envelope)
-            except Exception:  # noqa: BLE001 — must not crash the loop
+            except Exception:
                 await self.outbox.increment_attempts(outbox_id)
                 continue
             await self.outbox.mark_published(outbox_id)

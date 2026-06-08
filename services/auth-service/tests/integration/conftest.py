@@ -25,14 +25,13 @@ for p in (_ROOT, _ROOT / "libs" / "osint-common", _ROOT / "services" / "auth-ser
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from tests._testing.containers import (  # noqa: E402
+from tests._testing.containers import (
     create_db_with_extensions,
     docker_available,
     postgres_container,  # noqa: F401 — re-exported as a fixture
-    redis_container,     # noqa: F401
+    redis_container,  # noqa: F401
 )
-from tests._testing.keys import export_secret_env  # noqa: E402
-
+from tests._testing.keys import export_secret_env
 
 # Run if Docker is available; skip the whole module otherwise.
 pytestmark = pytest.mark.integration
@@ -67,6 +66,7 @@ def _configure_env(postgres_container, redis_container) -> Iterator[None]:
 
     # Reset Settings cache
     from auth_service.config import get_settings
+
     get_settings.cache_clear()
 
     yield
@@ -86,15 +86,15 @@ def _apply_migrations(_configure_env) -> None:
 
     # Bootstrap the JWT signing key
     from auth_service.scripts.bootstrap_jwt_key import run as bootstrap_run
+
     asyncio.run(bootstrap_run())
 
 
 @pytest_asyncio.fixture
 async def app_client(_apply_migrations) -> AsyncGenerator:
     """Yield an httpx AsyncClient bound to the auth-service FastAPI app."""
-    from httpx import ASGITransport, AsyncClient
-
     from auth_service.main import create_app
+    from httpx import ASGITransport, AsyncClient
 
     app = create_app()
     async with app.router.lifespan_context(app):
@@ -112,20 +112,23 @@ async def _reset_state(_apply_migrations) -> AsyncGenerator[None, None]:
     """
     yield
     # AFTER each test: cleanup so the next test starts fresh.
-    from sqlalchemy import text
     from auth_service.db.session import engine
+    from sqlalchemy import text
 
     async with engine.begin() as conn:
-        await conn.execute(text("""
+        await conn.execute(
+            text("""
             TRUNCATE TABLE
                 active_sessions, refresh_tokens, mfa_challenges,
                 email_verifications, password_resets, login_attempts,
                 outbox_events, oauth_accounts, credentials
             RESTART IDENTITY CASCADE
-        """))
+        """)
+        )
 
-    from redis.asyncio import Redis
     from auth_service.config import get_settings
+    from redis.asyncio import Redis
+
     r = Redis.from_url(get_settings().redis_url, decode_responses=True)
     try:
         await r.flushdb()

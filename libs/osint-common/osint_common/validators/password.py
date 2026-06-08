@@ -3,7 +3,7 @@
 What NIST says (and we follow):
 - Minimum length should be at least 8 chars; we enforce 12 (stricter).
 - Maximum length must allow at least 64 chars; we allow 128.
-- No composition rules (no "must contain 1 uppercase + 1 digit + 1 symbol").
+- No composition rules: we never require a mix of character classes.
 - No periodic expiration; only on evidence of compromise (§5.1.1.3).
 - MUST check against a corpus of breached / commonly-used passwords (HIBP-like).
 - MUST reject context-specific words (the user's email, username, app name).
@@ -28,17 +28,46 @@ MAX_LENGTH = 128
 # Small built-in deny-list — full corpus lives in a downloadable file or HIBP.
 _COMMON_PASSWORDS = frozenset(
     {
-        "password", "password1", "password123", "p@ssw0rd", "qwerty", "qwerty123",
-        "123456", "12345678", "123456789", "1234567890", "letmein", "iloveyou",
-        "admin", "admin123", "welcome", "welcome1", "monkey", "dragon", "master",
-        "abc123", "abcdef", "azerty", "azerty123", "sunshine", "princess",
-        "passw0rd", "passwd", "secret", "trustno1",
+        "password",
+        "password1",
+        "password123",
+        "p@ssw0rd",
+        "qwerty",
+        "qwerty123",
+        "123456",
+        "12345678",
+        "123456789",
+        "1234567890",
+        "letmein",
+        "iloveyou",
+        "admin",
+        "admin123",
+        "welcome",
+        "welcome1",
+        "monkey",
+        "dragon",
+        "master",
+        "abc123",
+        "abcdef",
+        "azerty",
+        "azerty123",
+        "sunshine",
+        "princess",
+        "passw0rd",
+        "passwd",
+        "secret",
+        "trustno1",
     }
 )
 
 _KEYBOARD_PATTERNS = (
-    "qwerty", "azerty", "qwertz", "asdfgh", "zxcvbn",
-    "1234567890", "0987654321",
+    "qwerty",
+    "azerty",
+    "qwertz",
+    "asdfgh",
+    "zxcvbn",
+    "1234567890",
+    "0987654321",
 )
 
 
@@ -127,7 +156,9 @@ async def check_password(
         )
 
     pw_lower = password.lower()
-    if pw_lower in _COMMON_PASSWORDS:
+    # Reject common passwords, including the lazy "<common>123" variants
+    # (strip trailing digits before comparing, e.g. "password1234" → "password").
+    if pw_lower in _COMMON_PASSWORDS or pw_lower.rstrip("0123456789") in _COMMON_PASSWORDS:
         return PasswordCheckResult(
             ok=False,
             error_code="WEAK_PASSWORD",
@@ -143,7 +174,9 @@ async def check_password(
 
     if email:
         local_part = email.split("@", 1)[0].lower()
-        if local_part and (local_part in pw_lower or _levenshtein(pw_lower, local_part) < policy.min_email_distance):
+        if local_part and (
+            local_part in pw_lower or _levenshtein(pw_lower, local_part) < policy.min_email_distance
+        ):
             return PasswordCheckResult(
                 ok=False,
                 error_code="WEAK_PASSWORD",
@@ -167,7 +200,7 @@ async def check_password(
                     error_code="BREACHED_PASSWORD",
                     message="Password appears in known breach corpora — choose a different one",
                 )
-        except Exception:  # noqa: BLE001 — fail-open is intentional, decided at config level
+        except Exception:  # noqa: S110 — fail-open HIBP volontaire (cf. HIBP_FAIL_OPEN)
             # The fail-open decision is made by HIBP_FAIL_OPEN in env; the caller
             # decides whether to log a warning. Here we silently allow.
             pass

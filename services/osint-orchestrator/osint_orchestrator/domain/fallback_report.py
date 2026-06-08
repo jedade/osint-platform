@@ -39,6 +39,7 @@ class FallbackBody:
     - exec_summary_md = manager view (plain language, no jargon)
     - citations       = ready for upsert
     """
+
     body_md: str
     exec_summary_md: str
     citations: list[dict]
@@ -95,13 +96,15 @@ def build_fallback_report(
             markers.append(f"[^{marker}]")
             if marker not in seen_markers:
                 seen_markers.add(marker)
-                citations.append({
-                    "marker": marker,
-                    "source_type": "knowledge",
-                    "source_id": marker,
-                    "label": f"{ref.publisher} — {ref.title}",
-                    "url": ref.url,
-                })
+                citations.append(
+                    {
+                        "marker": marker,
+                        "source_type": "knowledge",
+                        "source_id": marker,
+                        "label": f"{ref.publisher} — {ref.title}",
+                        "url": ref.url,
+                    }
+                )
         return " ".join(markers[:2])
 
     # ---- Manager view (exec_summary_md) ----
@@ -172,7 +175,7 @@ def _build_manager_view(
     else:
         # Group asks by category to avoid 5 lines about DMARC.
         seen_actions: set[str] = set()
-        for mk, sig in triggered[:5]:
+        for mk, _sig in triggered[:5]:
             ask = _exec_ask(mk.entry.id)
             if ask in seen_actions:
                 continue
@@ -196,7 +199,7 @@ def _build_technical_view(
 
     # Knowledge topics → engine_slug mapping (currently everything is DNS;
     # this stays explicit so adding subdomains/ssl_chain later is a 1-line patch).
-    TOPIC_TO_ENGINE: dict[str, str] = {
+    TOPIC_TO_ENGINE: dict[str, str] = {  # noqa: N806 — constante locale (mapping figé)
         "dmarc": "dns",
         "spf": "dns",
         "dkim": "dns",
@@ -228,7 +231,9 @@ def _build_technical_view(
         lines.append(f"## {engine_label}")
         lines.append("")
         if not engine_triggered:
-            lines.append("Aucun signal d'alerte sur ce moteur — configuration conforme aux bonnes pratiques de base.")
+            lines.append(
+                "Aucun signal d'alerte sur ce moteur — configuration conforme aux bonnes pratiques de base."
+            )
             lines.append("")
             continue
 
@@ -270,6 +275,7 @@ def _build_technical_view(
 
 # ---- Phrasing tables — extend as new signals ship -------------------------
 
+
 def _engine_display_name(slug: str) -> str:
     return {"dns": "DNS Records (recon.dns)"}.get(slug, slug)
 
@@ -277,12 +283,24 @@ def _engine_display_name(slug: str) -> str:
 def _humanise_signal(topic_id: str, signal_id: str) -> str:
     """Business-language one-liner for the manager view."""
     table: dict[tuple[str, str], str] = {
-        ("dmarc", "p_none"): "Les serveurs de mail externes acceptent les emails frauduleux usurpant votre domaine",
-        ("dmarc", "no_rua"): "Pas de visibilité sur les tentatives d'usurpation d'identité par email",
+        (
+            "dmarc",
+            "p_none",
+        ): "Les serveurs de mail externes acceptent les emails frauduleux usurpant votre domaine",
+        (
+            "dmarc",
+            "no_rua",
+        ): "Pas de visibilité sur les tentatives d'usurpation d'identité par email",
         ("spf", "all_plus"): "N'importe qui peut envoyer du mail au nom de votre domaine",
         ("spf", "all_tilde"): "Politique d'envoi mail non-strictement appliquée",
-        ("caa", "missing"): "N'importe quelle autorité de certification peut émettre un certificat pour votre domaine",
-        ("ns_resilience", "single_ns"): "Votre site devient injoignable si votre opérateur DNS principal tombe",
+        (
+            "caa",
+            "missing",
+        ): "N'importe quelle autorité de certification peut émettre un certificat pour votre domaine",
+        (
+            "ns_resilience",
+            "single_ns",
+        ): "Votre site devient injoignable si votre opérateur DNS principal tombe",
     }
     return table.get((topic_id, signal_id), f"Signal {topic_id}.{signal_id} relevé")
 
@@ -303,13 +321,28 @@ def _exec_ask(topic_id: str) -> str:
 def _action_for_signal(topic_id: str, signal_id: str) -> str:
     """Concrete remediation for the technical view."""
     table: dict[tuple[str, str], str] = {
-        ("dmarc", "p_none"): "Faire passer DMARC de `p=none` à `p=quarantine` puis `p=reject` sous 30 jours.",
-        ("dmarc", "no_rua"): "Ajouter `rua=mailto:dmarc@votre-domaine` pour recevoir les rapports agrégés.",
+        (
+            "dmarc",
+            "p_none",
+        ): "Faire passer DMARC de `p=none` à `p=quarantine` puis `p=reject` sous 30 jours.",
+        (
+            "dmarc",
+            "no_rua",
+        ): "Ajouter `rua=mailto:dmarc@votre-domaine` pour recevoir les rapports agrégés.",
         ("spf", "all_plus"): "Remplacer `+all`/`?all` par `-all` ou `~all` immédiatement.",
-        ("spf", "all_tilde"): "Durcir SPF en remplaçant `~all` par `-all` une fois la liste d'envoyeurs stabilisée.",
+        (
+            "spf",
+            "all_tilde",
+        ): "Durcir SPF en remplaçant `~all` par `-all` une fois la liste d'envoyeurs stabilisée.",
         ("spf", "too_many_includes"): "Réduire le nombre de lookups SPF (limite RFC 7208 = 10).",
-        ("caa", "missing"): "Publier un enregistrement CAA listant les CA autorisées + `iodef` de notification.",
-        ("ns_resilience", "single_ns"): "Ajouter au moins un NS secondaire chez un opérateur distinct.",
+        (
+            "caa",
+            "missing",
+        ): "Publier un enregistrement CAA listant les CA autorisées + `iodef` de notification.",
+        (
+            "ns_resilience",
+            "single_ns",
+        ): "Ajouter au moins un NS secondaire chez un opérateur distinct.",
         ("mta_sts", "present"): "Vérifier que la policy HTTPS associée est en `mode=enforce`.",
     }
     return table.get((topic_id, signal_id), f"Corriger le signal `{topic_id}.{signal_id}`.")

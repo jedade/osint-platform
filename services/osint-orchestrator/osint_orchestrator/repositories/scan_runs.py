@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -40,7 +40,7 @@ class ScanRunRepository:
         row = await self._s.get(ScanRun, run_id)
         if row is not None:
             row.status = ScanRunStatus.RUNNING.value
-            row.started_at = datetime.now(timezone.utc)
+            row.started_at = datetime.now(UTC)
 
     async def mark_done(
         self,
@@ -54,16 +54,18 @@ class ScanRunRepository:
         if row is None:
             return
         row.status = ScanRunStatus.DONE.value
-        row.finished_at = datetime.now(timezone.utc)
+        row.finished_at = datetime.now(UTC)
         row.duration_ms = duration_ms
         row.normalized_output_json = normalized_output_json
         row.tools_called_json = tools_called_json
 
-    async def mark_failed(self, run_id: UUID, *, error: str, duration_ms: int | None = None) -> None:
+    async def mark_failed(
+        self, run_id: UUID, *, error: str, duration_ms: int | None = None
+    ) -> None:
         row = await self._s.get(ScanRun, run_id)
         if row is None:
             return
         row.status = ScanRunStatus.FAILED.value
-        row.finished_at = datetime.now(timezone.utc)
+        row.finished_at = datetime.now(UTC)
         row.duration_ms = duration_ms
         row.error_msg = error

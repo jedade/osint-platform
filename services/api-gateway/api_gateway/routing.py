@@ -20,8 +20,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class RouteRule:
-    pattern: str              # human-readable pattern, with `{seg}` placeholders
-    backend_url: str          # full base URL of the backend service
+    pattern: str  # human-readable pattern, with `{seg}` placeholders
+    backend_url: str  # full base URL of the backend service
     requires_auth: bool
     rewrite_prefix: str = ""  # if set, replace `pattern` literal prefix with this
 
@@ -43,39 +43,39 @@ ORCH = "http://osint-orchestrator:8000"
 
 ROUTES: tuple[RouteRule, ...] = (
     # Auth — public flows (no JWT)
-    _r("/api/v1/auth/register",                       AUTH, False),
-    _r("/api/v1/auth/verify-email",                   AUTH, False),
-    _r("/api/v1/auth/login",                          AUTH, False),
-    _r("/api/v1/auth/mfa/verify",                     AUTH, False),
-    _r("/api/v1/auth/refresh",                        AUTH, False),
-    _r("/api/v1/auth/oauth/",                         AUTH, False),
-    _r("/api/v1/auth/password/reset/request",         AUTH, False),
-    _r("/api/v1/auth/password/reset/confirm",         AUTH, False),
+    _r("/api/v1/auth/register", AUTH, False),
+    _r("/api/v1/auth/verify-email", AUTH, False),
+    _r("/api/v1/auth/login", AUTH, False),
+    _r("/api/v1/auth/mfa/verify", AUTH, False),
+    _r("/api/v1/auth/refresh", AUTH, False),
+    _r("/api/v1/auth/oauth/", AUTH, False),
+    _r("/api/v1/auth/password/reset/request", AUTH, False),
+    _r("/api/v1/auth/password/reset/confirm", AUTH, False),
     # Auth — requires JWT
-    _r("/api/v1/auth/logout",                         AUTH, True),
-    _r("/api/v1/auth/logout-all",                     AUTH, True),
+    _r("/api/v1/auth/logout", AUTH, True),
+    _r("/api/v1/auth/logout-all", AUTH, True),
     # Orchestrator — engine catalogue + scans + targets + inventory + scores
     # Note: sub-paths like /scans/{id}/report or /targets/{id}/assets are
     # matched by the parent /scans or /targets rules via prefix matching,
     # so they don't need their own line. Inventory and org-level scores
     # don't share a prefix with anything existing — they DO need their own.
-    _r("/api/v1/families",                            ORCH, True),
-    _r("/api/v1/engines",                             ORCH, True),
-    _r("/api/v1/orgs/{org_id}/targets",               ORCH, True),
-    _r("/api/v1/orgs/{org_id}/scans",                 ORCH, True),
-    _r("/api/v1/orgs/{org_id}/inventory",             ORCH, True),
-    _r("/api/v1/orgs/{org_id}/scores",                ORCH, True),
-    _r("/api/v1/orgs/{org_id}/assistant",             ORCH, True),
+    _r("/api/v1/families", ORCH, True),
+    _r("/api/v1/engines", ORCH, True),
+    _r("/api/v1/orgs/{org_id}/targets", ORCH, True),
+    _r("/api/v1/orgs/{org_id}/scans", ORCH, True),
+    _r("/api/v1/orgs/{org_id}/inventory", ORCH, True),
+    _r("/api/v1/orgs/{org_id}/scores", ORCH, True),
+    _r("/api/v1/orgs/{org_id}/assistant", ORCH, True),
     # IAM — all require JWT
-    _r("/api/v1/users",                               IAM,  True),
-    _r("/api/v1/orgs",                                IAM,  True),
-    _r("/api/v1/invitations",                         IAM,  True),
-    _r("/api/v1/permissions",                         IAM,  True),
+    _r("/api/v1/users", IAM, True),
+    _r("/api/v1/orgs", IAM, True),
+    _r("/api/v1/invitations", IAM, True),
+    _r("/api/v1/permissions", IAM, True),
     # Audit logs live under /orgs/{id}/audit — explicit rule because the
     # /orgs/{org_id}/<sub> prefix matcher above only covers `targets`,
     # `scans`, `inventory`, `scores`, `assistant`. /audit needs its own
     # forward to iam-service, which owns the audit_logs table.
-    _r("/api/v1/orgs/{org_id}/audit",                 IAM,  True),
+    _r("/api/v1/orgs/{org_id}/audit", IAM, True),
 )
 
 
@@ -114,9 +114,7 @@ def match(path: str) -> RouteRule | None:
       3. Tie-break: longer raw pattern string.
     """
     matches = [
-        (rule, lit, plc, length)
-        for rule, pat, lit, plc, length in _COMPILED
-        if pat.match(path)
+        (rule, lit, plc, length) for rule, pat, lit, plc, length in _COMPILED if pat.match(path)
     ]
     if not matches:
         return None

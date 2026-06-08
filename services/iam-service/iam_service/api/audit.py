@@ -7,12 +7,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from osint_common.authz import assert_org_member, assert_permission
-from osint_common.pagination import Page, PageParams
-
 from iam_service.deps import AuthCtxDep, get_audit_repo
 from iam_service.dtos.audit import AuditLogDTO
 from iam_service.repositories.audit_logs import AuditLogRepository
+from osint_common.authz import assert_org_member, assert_permission
+from osint_common.pagination import Page, PageParams
 
 router = APIRouter(prefix="/orgs/{org_id}/audit", tags=["Audit"])
 

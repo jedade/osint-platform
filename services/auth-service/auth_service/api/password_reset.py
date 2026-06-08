@@ -6,7 +6,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
-from auth_service.config import Settings
 from auth_service.deps import (
     SettingsDep,
     client_ip,

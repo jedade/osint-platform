@@ -6,7 +6,7 @@ enforced at the repository layer (see authz/checks.py for BOLA prevention).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -21,14 +21,15 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import CITEXT, INET, JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import CITEXT, INET, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from iam_service.db.base import Base
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -46,11 +47,15 @@ class User(Base):
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
 
     is_platform_admin: Mapped[bool] = mapped_column(Boolean(), nullable=False, default=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")  # active / disabled / deleted
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="active"
+    )  # active / disabled / deleted
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=_utcnow
     )
@@ -103,7 +108,9 @@ class Organization(Base):
     tour_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=_utcnow
     )
@@ -125,7 +132,9 @@ class PolicySigningChallenge(Base):
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    code_hash: Mapped[str] = mapped_column(String(128), nullable=False)  # bcrypt of the 6-digit code
+    code_hash: Mapped[str] = mapped_column(
+        String(128), nullable=False
+    )  # bcrypt of the 6-digit code
     policy_version: Mapped[str] = mapped_column(String(16), nullable=False)
     policy_locale: Mapped[str] = mapped_column(String(8), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer(), nullable=False, default=0)
@@ -155,10 +164,16 @@ class Permission(Base):
     __tablename__ = "permissions"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    slug: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)  # e.g. "users:invite"
-    category: Mapped[str] = mapped_column(String(32), nullable=False)            # e.g. "users", "org", "audit"
+    slug: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False
+    )  # e.g. "users:invite"
+    category: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # e.g. "users", "org", "audit"
     description: Mapped[str] = mapped_column(Text(), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +190,9 @@ class Role(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text())
     is_system: Mapped[bool] = mapped_column(Boolean(), nullable=False, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=_utcnow
     )
@@ -216,7 +233,9 @@ class OrganizationMembership(Base):
     role_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False
     )
-    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
     __table_args__ = (
         UniqueConstraint("organization_id", "user_id", name="uq_membership_org_user"),
@@ -243,10 +262,14 @@ class Invitation(Base):
     )
     token_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")  # pending|accepted|revoked|expired
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending"
+    )  # pending|accepted|revoked|expired
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
     __table_args__ = (
         Index("ix_invitations_org_email", "organization_id", "email"),
@@ -267,19 +290,25 @@ class AuditLog(Base):
     actor_user_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
-    actor_type: Mapped[str] = mapped_column(String(16), nullable=False, default="user")  # user|system|api_key
-    action: Mapped[str] = mapped_column(String(64), nullable=False)                       # e.g. "user.deleted"
+    actor_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="user"
+    )  # user|system|api_key
+    action: Mapped[str] = mapped_column(String(64), nullable=False)  # e.g. "user.deleted"
     target_type: Mapped[str | None] = mapped_column(String(64))
     target_id: Mapped[str | None] = mapped_column(String(128))
     metadata_: Mapped[dict] = mapped_column("metadata", JSONB(), nullable=False, default=dict)
     ip_address: Mapped[str | None] = mapped_column(INET())
     user_agent: Mapped[str | None] = mapped_column(Text())
-    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="info")    # info|warning|critical
+    severity: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="info"
+    )  # info|warning|critical
 
     previous_hash: Mapped[str | None] = mapped_column(String(64))
     current_hash: Mapped[str] = mapped_column(String(64), nullable=False)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
     __table_args__ = (
         Index("ix_audit_org_time", "organization_id", "created_at"),
@@ -304,7 +333,9 @@ class OutboxEvent(Base):
     aggregate_id: Mapped[str] = mapped_column(String(128), nullable=False)
     event_type: Mapped[str] = mapped_column(String(64), nullable=False)
     payload: Mapped[dict] = mapped_column(JSONB(), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publish_attempts: Mapped[int] = mapped_column(Integer(), nullable=False, default=0)
 

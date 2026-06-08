@@ -12,21 +12,20 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
-
-from osint_common.crypto import sha256_hex
-from osint_common.errors import AuthenticationError
 
 from auth_service.config import Settings
 from auth_service.db.models import RefreshToken
 from auth_service.repositories.active_sessions import ActiveSessionRepository
 from auth_service.repositories.refresh_tokens import RefreshTokenRepository
+from osint_common.crypto import sha256_hex
+from osint_common.errors import AuthenticationError
 
 
 @dataclass(slots=True)
 class IssuedRefresh:
-    token: str            # raw token (only available right after issuance)
+    token: str  # raw token (only available right after issuance)
     token_id: UUID
     family_id: UUID
     expires_at: datetime
@@ -105,7 +104,7 @@ class SessionService:
         row = await self.refresh_repo.get_by_hash(token_hash)
         if row is None:
             raise AuthenticationError("invalid refresh token")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if row.revoked_at is not None:
             # Replay detected — revoke the whole family (ASVS V7.3).

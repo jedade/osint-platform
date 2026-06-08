@@ -33,20 +33,20 @@ class JWTClaims(BaseModel):
 
     # Registered claims (RFC 7519)
     iss: str
-    sub: UUID                                # user_id
+    sub: UUID  # user_id
     aud: str
     exp: int
     iat: int
     nbf: int
-    jti: UUID                                # unique JWT id (for revocation)
-    kid: str                                 # key id (JWKS lookup)
+    jti: UUID  # unique JWT id (for revocation)
+    kid: str  # key id (JWKS lookup)
 
     # Custom claims
     email: str
     email_verified: bool
     is_platform_admin: bool = False
     active_org_id: UUID | None = None
-    org_role: str | None = None              # role slug, e.g. "owner", "admin"
+    org_role: str | None = None  # role slug, e.g. "owner", "admin"
     permissions: list[str] = Field(default_factory=list)
     aal: AAL = AAL.AAL1
     amr: list[str] = Field(default_factory=list)  # auth methods used (pwd, otp, oauth)
@@ -110,5 +110,7 @@ class AuthContext(BaseModel):
         """NIST §7.2: AAL2 sessions require re-auth every 12h for sensitive ops."""
         if self.last_full_auth_at is None:
             return True
-        age_seconds = (datetime.now(self.last_full_auth_at.tzinfo) - self.last_full_auth_at).total_seconds()
+        age_seconds = (
+            datetime.now(self.last_full_auth_at.tzinfo) - self.last_full_auth_at
+        ).total_seconds()
         return age_seconds > max_age_hours * 3600

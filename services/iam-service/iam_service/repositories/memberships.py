@@ -7,7 +7,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from iam_service.db.models import Organization, OrganizationMembership, Permission, Role, RolePermission
+from iam_service.db.models import (
+    Organization,
+    OrganizationMembership,
+    Permission,
+    Role,
+    RolePermission,
+)
 
 
 class MembershipRepository:

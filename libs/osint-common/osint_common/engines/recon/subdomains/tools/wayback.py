@@ -21,7 +21,7 @@ Caveats:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import ClassVar
 from urllib.parse import urlparse
 
@@ -82,7 +82,7 @@ class WaybackTool:
                 )
             body_bytes = resp.content
             rows = resp.json()
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             soft_errors.append(f"wayback fetch failed: {type(e).__name__}")
             return ToolResult(
                 normalized={"subdomains": []},
@@ -106,7 +106,7 @@ class WaybackTool:
         raw_sources = [
             RawSource(
                 tool_slug=self.slug,
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
                 content_type="application/json",
                 content=body_bytes[:max_raw],
                 citation_label=f"wayback:{domain}",
@@ -121,7 +121,11 @@ class WaybackTool:
                 continue
             raw_url = (row[0] if isinstance(row, list) else row) or ""
             try:
-                host = (urlparse(raw_url if "://" in raw_url else f"http://{raw_url}").hostname or "").lower().rstrip(".")
+                host = (
+                    (urlparse(raw_url if "://" in raw_url else f"http://{raw_url}").hostname or "")
+                    .lower()
+                    .rstrip(".")
+                )
             except ValueError:
                 continue
             if not host:

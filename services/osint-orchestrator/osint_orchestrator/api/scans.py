@@ -15,7 +15,6 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
 from osint_common.authz import assert_org_member, assert_permission
 from osint_common.errors import BusinessRuleError, NotFoundError
-
 from osint_orchestrator.db.session import SessionFactory
 from osint_orchestrator.deps import (
     AuthCtxDep,
@@ -27,7 +26,13 @@ from osint_orchestrator.deps import (
     get_targets_repo,
 )
 from osint_orchestrator.domain.scan_executor import execute_scan
-from osint_orchestrator.dtos.scans import ScanCreatedDTO, ScanCreateRequest, ScanDetailDTO, ScanDTO, ScanRunDTO
+from osint_orchestrator.dtos.scans import (
+    ScanCreatedDTO,
+    ScanCreateRequest,
+    ScanDetailDTO,
+    ScanDTO,
+    ScanRunDTO,
+)
 from osint_orchestrator.repositories.engines import EngineRepository
 from osint_orchestrator.repositories.scan_runs import ScanRunRepository
 from osint_orchestrator.repositories.scans import ScanRepository
@@ -78,10 +83,12 @@ async def create_scan(
     unknown = [s for s in payload.engine_slugs if s not in available_by_slug]
     if unknown:
         raise BusinessRuleError(
-            "unknown or disabled engine(s)", details={"engines": unknown},
+            "unknown or disabled engine(s)",
+            details={"engines": unknown},
         )
     incompatible = [
-        s for s in payload.engine_slugs
+        s
+        for s in payload.engine_slugs
         if target.type not in (available_by_slug[s].target_types or [])
     ]
     if incompatible:

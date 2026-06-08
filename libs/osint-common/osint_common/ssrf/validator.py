@@ -22,28 +22,28 @@ from urllib.parse import urlsplit
 
 # Networks we MUST NOT touch from server-side outbound requests.
 PRIVATE_NETWORKS: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = (
-    ipaddress.ip_network("0.0.0.0/8"),            # current network
-    ipaddress.ip_network("10.0.0.0/8"),           # RFC1918 private
-    ipaddress.ip_network("100.64.0.0/10"),        # CGNAT
-    ipaddress.ip_network("127.0.0.0/8"),          # loopback
-    ipaddress.ip_network("169.254.0.0/16"),       # link-local + cloud metadata
-    ipaddress.ip_network("172.16.0.0/12"),        # RFC1918 private
-    ipaddress.ip_network("192.0.0.0/24"),         # IETF protocol assignments
-    ipaddress.ip_network("192.0.2.0/24"),         # TEST-NET
-    ipaddress.ip_network("192.168.0.0/16"),       # RFC1918 private
-    ipaddress.ip_network("198.18.0.0/15"),        # network benchmarking
-    ipaddress.ip_network("198.51.100.0/24"),      # TEST-NET-2
-    ipaddress.ip_network("203.0.113.0/24"),       # TEST-NET-3
-    ipaddress.ip_network("224.0.0.0/4"),          # multicast
-    ipaddress.ip_network("240.0.0.0/4"),          # reserved future use
-    ipaddress.ip_network("255.255.255.255/32"),   # broadcast
-    ipaddress.ip_network("::1/128"),              # IPv6 loopback
-    ipaddress.ip_network("::/128"),               # unspecified
-    ipaddress.ip_network("fc00::/7"),             # IPv6 unique local
-    ipaddress.ip_network("fe80::/10"),            # IPv6 link-local
-    ipaddress.ip_network("ff00::/8"),             # IPv6 multicast
-    ipaddress.ip_network("2001:db8::/32"),        # documentation prefix
-    ipaddress.ip_network("64:ff9b::/96"),         # IPv4/IPv6 translation
+    ipaddress.ip_network("0.0.0.0/8"),  # current network
+    ipaddress.ip_network("10.0.0.0/8"),  # RFC1918 private
+    ipaddress.ip_network("100.64.0.0/10"),  # CGNAT
+    ipaddress.ip_network("127.0.0.0/8"),  # loopback
+    ipaddress.ip_network("169.254.0.0/16"),  # link-local + cloud metadata
+    ipaddress.ip_network("172.16.0.0/12"),  # RFC1918 private
+    ipaddress.ip_network("192.0.0.0/24"),  # IETF protocol assignments
+    ipaddress.ip_network("192.0.2.0/24"),  # TEST-NET
+    ipaddress.ip_network("192.168.0.0/16"),  # RFC1918 private
+    ipaddress.ip_network("198.18.0.0/15"),  # network benchmarking
+    ipaddress.ip_network("198.51.100.0/24"),  # TEST-NET-2
+    ipaddress.ip_network("203.0.113.0/24"),  # TEST-NET-3
+    ipaddress.ip_network("224.0.0.0/4"),  # multicast
+    ipaddress.ip_network("240.0.0.0/4"),  # reserved future use
+    ipaddress.ip_network("255.255.255.255/32"),  # broadcast
+    ipaddress.ip_network("::1/128"),  # IPv6 loopback
+    ipaddress.ip_network("::/128"),  # unspecified
+    ipaddress.ip_network("fc00::/7"),  # IPv6 unique local
+    ipaddress.ip_network("fe80::/10"),  # IPv6 link-local
+    ipaddress.ip_network("ff00::/8"),  # IPv6 multicast
+    ipaddress.ip_network("2001:db8::/32"),  # documentation prefix
+    ipaddress.ip_network("64:ff9b::/96"),  # IPv4/IPv6 translation
 )
 
 _ALLOWED_SCHEMES = frozenset({"https"})  # NOTE: HTTP intentionally NOT allowed.
@@ -122,16 +122,16 @@ def validate_url_no_ssrf(
     except ValueError:
         # Not an IP literal — do DNS resolution
         if allowed_domains is not None and host.lower() not in allowed_domains:
-            raise SSRFValidationError(f"host not in allowlist: {host}")
+            raise SSRFValidationError(f"host not in allowlist: {host}") from None
         try:
             resolved = _resolve(host)
         except socket.gaierror as e:
             raise SSRFValidationError(f"dns resolution failed: {host}") from e
         if not resolved:
-            raise SSRFValidationError(f"no DNS records for {host}")
+            raise SSRFValidationError(f"no DNS records for {host}") from None
         for ip in resolved:
             if _is_private(ip):
-                raise SSRFValidationError(f"host resolves to private IP: {host} -> {ip}")
+                raise SSRFValidationError(f"host resolves to private IP: {host} -> {ip}") from None
 
     port = parts.port or (443 if parts.scheme == "https" else 80)
     # Block unusual ports that are often internal-only (defense in depth)

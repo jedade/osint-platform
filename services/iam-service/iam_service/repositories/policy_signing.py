@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -23,7 +23,7 @@ class PolicySigningRepository:
                 PolicySigningChallenge.user_id == user_id,
                 PolicySigningChallenge.consumed_at.is_(None),
             )
-            .values(consumed_at=datetime.now(timezone.utc))
+            .values(consumed_at=datetime.now(UTC))
         )
 
     async def create(
@@ -45,7 +45,7 @@ class PolicySigningRepository:
             code_hash=code_hash,
             policy_version=policy_version,
             policy_locale=policy_locale,
-            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
+            expires_at=datetime.now(UTC) + timedelta(seconds=ttl_seconds),
             ip_address=ip,
             user_agent=user_agent,
         )
@@ -85,5 +85,5 @@ class PolicySigningRepository:
                 PolicySigningChallenge.id == challenge_id,
                 PolicySigningChallenge.consumed_at.is_(None),
             )
-            .values(consumed_at=datetime.now(timezone.utc))
+            .values(consumed_at=datetime.now(UTC))
         )

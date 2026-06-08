@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, select
@@ -28,7 +28,7 @@ class ActiveSessionRepository:
         idle_timeout_minutes: int,
         absolute_timeout_hours: int,
     ) -> ActiveSession:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = ActiveSession(
             id=uuid4(),
             user_id=user_id,
@@ -51,7 +51,9 @@ class ActiveSessionRepository:
 
     async def delete_for_user(self, user_id: UUID) -> int:
         result = await self._s.execute(
-            delete(ActiveSession).where(ActiveSession.user_id == user_id).returning(ActiveSession.id)
+            delete(ActiveSession)
+            .where(ActiveSession.user_id == user_id)
+            .returning(ActiveSession.id)
         )
         return len(result.fetchall())
 

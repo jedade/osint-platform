@@ -44,6 +44,7 @@ class AssetTxtDTO(BaseModel):
 class AssetSubdomainDTO(BaseModel):
     """A discovered subdomain + the tool slugs that confirmed it.
     `len(sources) >= 2` is the deterministic high-confidence threshold."""
+
     model_config = ConfigDict(extra="forbid")
     value: str
     sources: list[str] = []
@@ -54,6 +55,7 @@ class TargetAssetsDTO(BaseModel):
     """All assets discovered for ONE target across every engine that has
     run successfully against it. Empty fields are valid (no record / no
     matching engine yet)."""
+
     model_config = ConfigDict(extra="forbid")
     target_id: UUID
     target_value: str
@@ -73,5 +75,6 @@ class TargetAssetsDTO(BaseModel):
 
 class InventoryDTO(BaseModel):
     """All targets' assets in one shot — powers /inventory + /graph pages."""
+
     model_config = ConfigDict(extra="forbid")
     targets: list[TargetAssetsDTO]

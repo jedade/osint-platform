@@ -29,7 +29,9 @@ class CloudflareDohTool:
         "Cloudflare. Le service public 1.1.1.1 répond en JSON ; chaque "
         "requête est anonymisée et indépendante du résolveur système."
     )
-    homepage_url: ClassVar[str] = "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/"
+    homepage_url: ClassVar[str] = (
+        "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/"
+    )
     repository_url: ClassVar[str | None] = None  # Service-as-API, pas de code source ouvert
     license: ClassVar[str] = "Service Cloudflare (gratuit, sans clé)"
     maintenance_status: ClassVar[str] = "active"

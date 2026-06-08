@@ -7,7 +7,7 @@ identical — only the URL + Accept header differ.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -37,10 +37,9 @@ def _canonicalize(record_type: str, data: str) -> str:
     sometimes ship surrounding quotes; MX/SOA can vary in whitespace.
     """
     v = data.strip()
-    if record_type == "TXT":
-        # Strip leading/trailing quote pairs while keeping the inner content.
-        if len(v) >= 2 and v[0] == '"' and v[-1] == '"':
-            v = v[1:-1]
+    # Strip leading/trailing quote pairs while keeping the inner content.
+    if record_type == "TXT" and len(v) >= 2 and v[0] == '"' and v[-1] == '"':
+        v = v[1:-1]
     if record_type in {"MX", "SOA", "CAA"}:
         v = " ".join(v.split())
     return v
@@ -60,7 +59,7 @@ async def fetch_doh(
     appended to `soft_errors` instead of raising — a single resolver should
     still surface the records it CAN see.
     """
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     records: list[dict[str, Any]] = []
     raw_sources: list[RawSource] = []
     soft_errors: list[str] = []
@@ -69,9 +68,7 @@ async def fetch_doh(
     for type_num, type_name in RECORD_TYPES:
         url = f"{base_url}?name={domain}&type={type_name}"
         try:
-            resp = await http.get(
-                url, headers=extra_headers, timeout=_REQUEST_TIMEOUT
-            )
+            resp = await http.get(url, headers=extra_headers, timeout=_REQUEST_TIMEOUT)
         except httpx.HTTPError as e:
             soft_errors.append(f"{type_name}: http error: {e}")
             continue
@@ -93,7 +90,7 @@ async def fetch_doh(
         raw_sources.append(
             RawSource(
                 tool_slug=tool_slug,
-                fetched_at=datetime.now(timezone.utc),
+                fetched_at=datetime.now(UTC),
                 content_type="application/dns-json",
                 content=resp.content,
                 citation_label=f"{tool_slug}#{type_name}",
@@ -118,7 +115,7 @@ async def fetch_doh(
                 }
             )
 
-    finished = datetime.now(timezone.utc)
+    finished = datetime.now(UTC)
     if not raw_sources and not records:
         # Every type errored; surface as a hard tool failure so the runner
         # marks this resolver as failed in `failed_tools`.

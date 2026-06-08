@@ -20,7 +20,7 @@ import os
 import secrets
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 # Allow running with `uv run` from repo root without installing the lib
 sys.path.insert(0, str(Path(__file__).parent.parent / "libs" / "osint-common"))
 
-from osint_common.crypto import FieldCipher, derive_field_key  # noqa: E402
+from osint_common.crypto import FieldCipher, derive_field_key
 
 
 def generate_keypair(bits: int = 2048) -> tuple[bytes, bytes]:
@@ -72,7 +72,7 @@ def main() -> None:
     kid = secrets.token_hex(8)
     encrypted_private = cipher.encrypt(private_pem, associated_data=f"kid:{kid}".encode())
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     record = {
         "id": str(uuid.uuid4()),
         "kid": kid,

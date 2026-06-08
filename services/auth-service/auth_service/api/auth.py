@@ -6,12 +6,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 
-from osint_common.auth.context import AAL
-
 from auth_service.clients.iam_client import IAMClient
-from auth_service.config import Settings
 from auth_service.deps import (
-    RedisDep,
     SettingsDep,
     client_ip,
     get_email_sender,
@@ -45,6 +41,7 @@ from auth_service.dtos.refresh import RefreshRequest, RefreshResponse
 from auth_service.dtos.register import RegisterRequest, RegisterResponse
 from auth_service.dtos.responses import SimpleMessage
 from auth_service.email.sender import EmailSender
+from osint_common.auth.context import AAL
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -95,7 +92,9 @@ async def register(
     # Logged at INFO so we can spot trends without alerting on every hit.
     if settings.REGISTER_HONEYPOT_ENABLED and payload.company_url:
         import uuid as _uuid
+
         import structlog as _structlog
+
         _structlog.get_logger(__name__).info(
             "register_honeypot_triggered",
             ip=ip,
@@ -162,7 +161,7 @@ async def verify_email(
                     full_name=ctx.full_name or None,
                     lang=chosen_lang,
                 )
-        except Exception:  # noqa: BLE001 — welcome email is best-effort
+        except Exception:  # noqa: S110 — email de bienvenue best-effort (tâche de fond)
             pass
 
     bg.add_task(_send_welcome)
@@ -222,7 +221,9 @@ async def login(
 
     # Two-dimensional rate limit
     await rate_limiter.check_and_increment(
-        key=f"login:ip:{ip}", limit=settings.RATE_LIMIT_LOGIN_PER_IP, window_seconds=60,
+        key=f"login:ip:{ip}",
+        limit=settings.RATE_LIMIT_LOGIN_PER_IP,
+        window_seconds=60,
     )
     await rate_limiter.check_and_increment(
         key=f"login:email:{email_lc}",
@@ -330,7 +331,9 @@ async def refresh(
     ua = user_agent(request)
 
     new_refresh, old_row = await session_service.rotate(
-        presented_token=payload.refresh_token, ip=ip, user_agent=ua,
+        presented_token=payload.refresh_token,
+        ip=ip,
+        user_agent=ua,
     )
     await rate_limiter.check_and_increment(
         key=f"refresh:user:{old_row.user_id}",
@@ -396,8 +399,11 @@ async def logout_all(
 ) -> Response:
     # Identify user from the presented refresh token (without trusting client claims)
     # NOTE: this is a deliberately conservative implementation — re-validates the token.
+    from auth_service.repositories.refresh_tokens import (
+        RefreshTokenRepository,  # local import to avoid cycle
+    )
     from osint_common.crypto import sha256_hex
-    from auth_service.repositories.refresh_tokens import RefreshTokenRepository  # local import to avoid cycle
+
     repo = RefreshTokenRepository(request.state.db)
     row = await repo.get_by_hash(sha256_hex(payload.refresh_token))
     if row is None or row.revoked_at is not None:

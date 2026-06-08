@@ -59,7 +59,7 @@ class EmailSender:
                 validate_certs=self.settings.SMTP_TLS,
                 timeout=10,
             )
-        except Exception as e:  # noqa: BLE001 — email failures must NOT break the request
+        except Exception as e:
             # Log the failure (subject only, never the body). The underlying
             # action is already persisted; retries can be triggered separately.
             logger.error("email_send_failed", subject=subject, to=_mask(to), error=str(e))
@@ -154,7 +154,11 @@ class EmailSender:
         lang: str = "fr",
     ) -> None:
         link = f"{self.settings.PUBLIC_API_URL}/reset-password?token={token}"
-        subject = "Reset your OSINTIA password" if lang == "en" else "Réinitialiser votre mot de passe OSINTIA"
+        subject = (
+            "Reset your OSINTIA password"
+            if lang == "en"
+            else "Réinitialiser votre mot de passe OSINTIA"
+        )
         await self.send_template(
             template_name="password_reset",
             to=to,

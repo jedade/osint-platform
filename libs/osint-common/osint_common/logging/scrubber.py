@@ -19,12 +19,24 @@ from typing import Any
 # Field names that are ALWAYS redacted, regardless of value content.
 _REDACTED_KEYS = frozenset(
     {
-        "password", "passwd", "pwd",
-        "secret", "client_secret",
-        "access_token", "refresh_token", "id_token", "mfa_token",
-        "authorization", "x-signature", "x-nonce", "x-api-key",
-        "private_key", "credentials", "session_token",
-        "cookie", "set-cookie",
+        "password",
+        "passwd",
+        "pwd",
+        "secret",
+        "client_secret",
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "mfa_token",
+        "authorization",
+        "x-signature",
+        "x-nonce",
+        "x-api-key",
+        "private_key",
+        "credentials",
+        "session_token",
+        "cookie",
+        "set-cookie",
     }
 )
 
@@ -32,7 +44,9 @@ _REDACTED_KEYS = frozenset(
 PII_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # Email — partial mask: j***@e***.com
     (
-        re.compile(r"\b([A-Za-z0-9._%+-]{1,3})[A-Za-z0-9._%+-]*@([A-Za-z0-9-]{1,3})[A-Za-z0-9.-]*\.([A-Za-z]{2,})\b"),
+        re.compile(
+            r"\b([A-Za-z0-9._%+-]{1,3})[A-Za-z0-9._%+-]*@([A-Za-z0-9-]{1,3})[A-Za-z0-9.-]*\.([A-Za-z]{2,})\b"
+        ),
         r"\1***@\2***.\3",
     ),
     # Bearer tokens / JWT-like

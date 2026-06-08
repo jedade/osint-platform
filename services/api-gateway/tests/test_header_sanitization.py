@@ -8,7 +8,7 @@ headers before forwarding and injects only the validated ones.
 from __future__ import annotations
 
 from api_gateway.auth_context import headers_from_claims
-from api_gateway.proxy import _is_forbidden_inbound  # noqa: PLC2701
+from api_gateway.proxy import _is_forbidden_inbound
 
 
 def test_x_headers_are_stripped() -> None:

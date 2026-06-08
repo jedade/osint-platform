@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import FastAPI, Request
@@ -15,14 +15,16 @@ from osint_common.errors import DomainError, ErrorCode
 logger = structlog.get_logger(__name__)
 
 
-def _envelope(*, code: str, message: str, request_id: uuid.UUID, details: dict | None = None) -> dict:
+def _envelope(
+    *, code: str, message: str, request_id: uuid.UUID, details: dict | None = None
+) -> dict:
     return {
         "error": {
             "code": code,
             "message": message,
             "details": details or {},
             "request_id": str(request_id),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "docs_url": f"https://docs.osint-platform.com/errors/{code}",
         }
     }
@@ -36,7 +38,8 @@ def register(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.http_status,
             content=_envelope(
-                code=exc.code.value, message=exc.message,
+                code=exc.code.value,
+                message=exc.message,
                 request_id=uuid.UUID(rid) if isinstance(rid, str) else rid,
                 details=exc.details,
             ),

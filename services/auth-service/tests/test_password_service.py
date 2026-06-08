@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from auth_service.config import get_settings
 from auth_service.domain.password_service import PasswordService, build_pwd_context
 

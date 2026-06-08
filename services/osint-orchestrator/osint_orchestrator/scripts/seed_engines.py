@@ -19,7 +19,6 @@ import asyncio
 import structlog
 
 from osint_common.engines.registry import discover_engines
-
 from osint_orchestrator.db.session import SessionFactory
 from osint_orchestrator.repositories.engines import EngineRepository, FamilyRepository
 
@@ -65,7 +64,7 @@ async def seed() -> None:
         # Ensure every family referenced by an engine exists.
         family_slugs_seen: set[str] = set()
         for engine_cls in registry.values():
-            family_slug: str = getattr(engine_cls, "family")
+            family_slug: str = engine_cls.family
             family_slugs_seen.add(family_slug)
 
         for fam_slug in family_slugs_seen:
@@ -74,9 +73,9 @@ async def seed() -> None:
 
         # Upsert engines + their tool metadata.
         for engine_cls in registry.values():
-            slug: str = getattr(engine_cls, "slug")
-            family_slug: str = getattr(engine_cls, "family")
-            name: str = getattr(engine_cls, "name")
+            slug: str = engine_cls.slug
+            family_slug = engine_cls.family
+            name = engine_cls.name
             description: str | None = getattr(engine_cls, "description", None)
             version: str = getattr(engine_cls, "version", "1.0")
             target_types = [str(t) for t in getattr(engine_cls, "target_types", ())]
@@ -85,9 +84,9 @@ async def seed() -> None:
             for tool_cls in getattr(engine_cls, "tools", ()):
                 # Required ClassVars
                 tool_payload: dict[str, object] = {
-                    "slug": getattr(tool_cls, "slug"),
-                    "name": getattr(tool_cls, "name"),
-                    "publisher": getattr(tool_cls, "publisher"),
+                    "slug": tool_cls.slug,
+                    "name": tool_cls.name,
+                    "publisher": tool_cls.publisher,
                     "free": getattr(tool_cls, "free", True),
                     "passive": getattr(tool_cls, "passive", True),
                 }

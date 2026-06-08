@@ -9,7 +9,6 @@ from __future__ import annotations
 import base64
 from enum import StrEnum
 from functools import lru_cache
-
 from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
@@ -63,11 +62,11 @@ class Settings(BaseSettings):
     # --- JWT ---
     JWT_ISSUER: str = "https://localhost"
     JWT_AUDIENCE: str = "osint-platform-api"
-    JWT_ACCESS_TTL_SECONDS: int = 900           # 15 min
-    JWT_REFRESH_TTL_SECONDS: int = 2_592_000    # 30 days
-    JWT_MFA_CHALLENGE_TTL_SECONDS: int = 600    # 10 min (NIST §5.1.3.3)
+    JWT_ACCESS_TTL_SECONDS: int = 900  # 15 min
+    JWT_REFRESH_TTL_SECONDS: int = 2_592_000  # 30 days
+    JWT_MFA_CHALLENGE_TTL_SECONDS: int = 600  # 10 min (NIST §5.1.3.3)
     JWT_REAUTH_TTL_SECONDS: int = 300
-    JWT_MASTER_KEY: str                          # base64, decodes to 32 bytes
+    JWT_MASTER_KEY: str  # base64, decodes to 32 bytes
 
     # --- Inter-service HMAC ---
     INTER_SERVICE_HMAC_SECRET: str
@@ -75,11 +74,11 @@ class Settings(BaseSettings):
     INTER_SERVICE_NONCE_TTL_SECONDS: int = 60
 
     # --- Field encryption ---
-    FIELD_ENCRYPTION_MASTER_KEY: str             # base64, 32 bytes
+    FIELD_ENCRYPTION_MASTER_KEY: str  # base64, 32 bytes
 
     # --- Argon2id (NIST §5.1.1.2) ---
     ARGON2_TIME_COST: int = 3
-    ARGON2_MEMORY_COST: int = 65_536             # KiB
+    ARGON2_MEMORY_COST: int = 65_536  # KiB
     ARGON2_PARALLELISM: int = 4
 
     # --- Session policy (ASVS V7, NIST §7.1/7.2) ---
@@ -210,7 +209,7 @@ def _decode_b64_lenient(value: str) -> bytes:
     padded = value + "=" * (-len(value) % 4)
     try:
         return base64.urlsafe_b64decode(padded.encode("ascii"))
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise ValueError("not a valid base64 value") from e
 
 

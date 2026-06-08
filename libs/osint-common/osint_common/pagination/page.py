@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,11 +18,13 @@ class PageParams(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT, description="Items per page (max 100)")
+    limit: int = Field(
+        default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT, description="Items per page (max 100)"
+    )
     offset: int = Field(default=0, ge=0, le=10_000, description="Items to skip")
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     """Envelope returned by list endpoints."""
 
     model_config = ConfigDict(extra="forbid")

@@ -10,7 +10,6 @@ from redis.asyncio import Redis
 
 from osint_common.logging import configure_logging, get_logger
 from osint_common.telemetry import setup_telemetry
-
 from osint_orchestrator import exception_handlers
 from osint_orchestrator.api import (
     assistant,
@@ -23,7 +22,7 @@ from osint_orchestrator.api import (
     scores,
     targets,
 )
-from osint_orchestrator.config import Environment, get_settings
+from osint_orchestrator.config import get_settings
 from osint_orchestrator.domain.llm_factory import build_llm_router
 from osint_orchestrator.middleware import (
     BodySizeLimitMiddleware,

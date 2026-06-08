@@ -39,6 +39,7 @@ def test_authentication_error_default_message_is_generic() -> None:
 def test_password_service_runs_hash_on_none() -> None:
     """When stored_hash is None (OAuth-only user), still verify against a dummy."""
     import time
+
     sys.path.insert(0, str(_ROOT / "services" / "auth-service"))
     from auth_service.config import get_settings
     from auth_service.domain.password_service import PasswordService, build_pwd_context

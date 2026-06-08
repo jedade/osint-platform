@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import text
-
 from auth_service.db.session import engine
+from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
 
@@ -70,4 +69,5 @@ async def test_refresh_replay_revokes_entire_family(app_client) -> None:
 
 def _sha256_hex(value: str) -> str:
     import hashlib
+
     return hashlib.sha256(value.encode("utf-8")).hexdigest()

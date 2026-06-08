@@ -46,9 +46,7 @@ class UserUpdateRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
-            "examples": [
-                {"full_name": "Alice Tester", "locale": "fr", "timezone": "Europe/Paris"}
-            ]
+            "examples": [{"full_name": "Alice Tester", "locale": "fr", "timezone": "Europe/Paris"}]
         },
     )
 

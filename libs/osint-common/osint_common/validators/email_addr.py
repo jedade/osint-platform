@@ -30,10 +30,22 @@ class DisposableEmailRejectedError(EmailValidationError):
 # something useful even if the YAML is missing or empty.
 _HARDCODED_BLOCKLIST: frozenset[str] = frozenset(
     {
-        "mailinator.com", "yopmail.com", "tempmail.com", "guerrillamail.com",
-        "10minutemail.com", "throwaway.email", "trashmail.com", "sharklasers.com",
-        "getnada.com", "maildrop.cc", "dispostable.com", "fakeinbox.com",
-        "mailcatch.com", "tempr.email", "spamgourmet.com", "mintemail.com",
+        "mailinator.com",
+        "yopmail.com",
+        "tempmail.com",
+        "guerrillamail.com",
+        "10minutemail.com",
+        "throwaway.email",
+        "trashmail.com",
+        "sharklasers.com",
+        "getnada.com",
+        "maildrop.cc",
+        "dispostable.com",
+        "fakeinbox.com",
+        "mailcatch.com",
+        "tempr.email",
+        "spamgourmet.com",
+        "mintemail.com",
     }
 )
 
@@ -49,16 +61,19 @@ def _load_disposable_blocklist() -> frozenset[str]:
     if yaml_path.exists():
         try:
             import yaml  # PyYAML — already in deps
+
             with yaml_path.open("r", encoding="utf-8") as f:
                 data = yaml.safe_load(f) or {}
             for d in data.get("domains", []):
                 if isinstance(d, str):
                     extra.add(d.strip().lower())
-        except Exception:  # noqa: BLE001
+        except Exception:
             # Bad YAML must not break registration — log and fall back to seed.
             import structlog
+
             structlog.get_logger(__name__).warning(
-                "disposable_blocklist_load_failed", path=str(yaml_path),
+                "disposable_blocklist_load_failed",
+                path=str(yaml_path),
             )
     return _HARDCODED_BLOCKLIST | frozenset(extra)
 
@@ -98,9 +113,7 @@ def validate_email_address(
         raise EmailValidationError(str(e)) from e
     normalized = result.normalized
     if reject_disposable and is_disposable_domain(normalized):
-        raise DisposableEmailRejectedError(
-            "disposable email domains are not allowed for sign-up"
-        )
+        raise DisposableEmailRejectedError("disposable email domains are not allowed for sign-up")
     return normalized
 
 

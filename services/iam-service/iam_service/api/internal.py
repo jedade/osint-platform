@@ -15,9 +15,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict
 
-from osint_common.errors import AuthenticationError
-from osint_common.hmac import HMACVerifier, InvalidHMACError
-
 from iam_service.config import Settings
 from iam_service.deps import (
     RedisDep,
@@ -29,6 +26,8 @@ from iam_service.deps import (
 from iam_service.domain.rbac_service import RBACService
 from iam_service.repositories.memberships import MembershipRepository
 from iam_service.repositories.users import UserRepository
+from osint_common.errors import AuthenticationError
+from osint_common.hmac import HMACVerifier, InvalidHMACError
 
 router = APIRouter(prefix="/internal", tags=["[internal]"], include_in_schema=False)
 
@@ -116,9 +115,13 @@ async def resolve_context(
     x_signature: Annotated[str, Header(alias="X-Signature")],
 ) -> _ResolveResponse:
     await _verify_hmac(
-        request, settings, redis,
-        service_name=x_service_name, timestamp=x_timestamp,
-        nonce=x_nonce, signature=x_signature,
+        request,
+        settings,
+        redis,
+        service_name=x_service_name,
+        timestamp=x_timestamp,
+        nonce=x_nonce,
+        signature=x_signature,
     )
 
     user = await users.get(payload.user_id)

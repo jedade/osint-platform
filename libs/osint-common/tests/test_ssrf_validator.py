@@ -2,9 +2,21 @@
 
 from __future__ import annotations
 
+import ipaddress
+
 import pytest
 
 from osint_common.ssrf import SSRFValidationError, validate_url_no_ssrf
+from osint_common.ssrf import validator as _validator
+
+
+@pytest.fixture(autouse=True)
+def _stub_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Résolution DNS stubbée vers une IP publique : ces tests de sécurité ne
+    doivent pas dépendre d'un vrai DNS (ex: sub.example.com n'existe pas)."""
+    monkeypatch.setattr(
+        _validator, "_resolve", lambda host: [ipaddress.ip_address("93.184.216.34")]
+    )
 
 
 @pytest.mark.parametrize(
@@ -44,11 +56,11 @@ def test_rejects_private_ips(url: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "http://example.com/",          # http not allowed
-        "ftp://example.com/",           # wrong scheme
-        "file:///etc/passwd",           # file scheme
-        "gopher://example.com/",        # legacy scheme
-        "data:text/plain,hello",        # data URL
+        "http://example.com/",  # http not allowed
+        "ftp://example.com/",  # wrong scheme
+        "file:///etc/passwd",  # file scheme
+        "gopher://example.com/",  # legacy scheme
+        "data:text/plain,hello",  # data URL
     ],
 )
 def test_rejects_bad_schemes(url: str) -> None:

@@ -59,8 +59,8 @@ CATEGORIES: tuple[str, ...] = ("mail", "dns", "tls", "other")
 @dataclass(slots=True)
 class Penalty:
     signal_id: str  # e.g. "dmarc.p_none"
-    topic: str      # e.g. "dmarc"
-    category: str   # e.g. "mail"
+    topic: str  # e.g. "dmarc"
+    category: str  # e.g. "mail"
     severity: str
     penalty: int
     note_fr: str
@@ -108,11 +108,16 @@ class ScanScoreResult:
 
 
 def _grade(total: int) -> str:
-    if total >= 95: return "A+"
-    if total >= 85: return "A"
-    if total >= 75: return "B"
-    if total >= 60: return "C"
-    if total >= 40: return "D"
+    if total >= 95:
+        return "A+"
+    if total >= 85:
+        return "A"
+    if total >= 75:
+        return "B"
+    if total >= 60:
+        return "C"
+    if total >= 40:
+        return "D"
     return "F"
 
 

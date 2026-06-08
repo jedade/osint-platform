@@ -29,9 +29,7 @@ logger = structlog.get_logger(__name__)
 async def run() -> None:
     settings = get_settings()
     if not settings.PLATFORM_ADMIN_EMAIL:
-        raise SystemExit(
-            "PLATFORM_ADMIN_EMAIL env var is required for this seed."
-        )
+        raise SystemExit("PLATFORM_ADMIN_EMAIL env var is required for this seed.")
 
     async with SessionFactory() as session:
         users = UserRepository(session)

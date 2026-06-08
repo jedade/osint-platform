@@ -9,9 +9,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from osint_common.logging import configure_logging, get_logger
-from osint_common.telemetry import setup_telemetry
-
 from api_gateway import exception_handlers
 from api_gateway.api import catchall, docs, health
 from api_gateway.config import Environment, get_settings
@@ -21,6 +18,8 @@ from api_gateway.middleware import RequestIDMiddleware, SecurityHeadersMiddlewar
 from api_gateway.openapi_aggregator import OpenAPIAggregator
 from api_gateway.proxy import GatewayProxy
 from api_gateway.rate_limiter import RateLimiter
+from osint_common.logging import configure_logging, get_logger
+from osint_common.telemetry import setup_telemetry
 
 logger = get_logger(__name__)
 

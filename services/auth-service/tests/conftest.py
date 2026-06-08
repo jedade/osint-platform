@@ -8,9 +8,7 @@ from __future__ import annotations
 
 import os
 import secrets
-from collections.abc import AsyncGenerator
 
-import pytest
 import pytest_asyncio
 
 # Override env BEFORE importing anything that loads Settings.

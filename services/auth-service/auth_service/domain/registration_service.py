@@ -11,6 +11,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from auth_service.config import Settings
+from auth_service.domain.hibp_breach_checker import HIBPBreachChecker
+from auth_service.domain.password_service import PasswordService
+from auth_service.repositories.credentials import CredentialsRepository
+from auth_service.repositories.email_verifications import EmailVerificationRepository
+from auth_service.repositories.outbox import OutboxRepository
 from osint_common.crypto import random_token, sha256_hex
 from osint_common.errors import ConflictError, ErrorCode, ValidationError
 from osint_common.events import EventEnvelope, EventType
@@ -23,13 +29,6 @@ from osint_common.validators.password import (
     PasswordPolicy,
     check_password,
 )
-
-from auth_service.config import Settings
-from auth_service.domain.hibp_breach_checker import HIBPBreachChecker
-from auth_service.domain.password_service import PasswordService
-from auth_service.repositories.credentials import CredentialsRepository
-from auth_service.repositories.email_verifications import EmailVerificationRepository
-from auth_service.repositories.outbox import OutboxRepository
 
 
 @dataclass(slots=True)
@@ -70,7 +69,9 @@ class RegistrationService:
             raise ValidationError(str(e), details={"code": "DISPOSABLE_EMAIL_REJECTED"}) from e
         except EmailValidationError as e:
             # Includes "no MX records" — domain not deliverable.
-            raise ValidationError(f"invalid email: {e}", details={"code": ErrorCode.VALIDATION_ERROR.value}) from e
+            raise ValidationError(
+                f"invalid email: {e}", details={"code": ErrorCode.VALIDATION_ERROR.value}
+            ) from e
 
         # 2. Validate password against NIST policy + HIBP
         result = await check_password(
@@ -94,9 +95,7 @@ class RegistrationService:
         # 4. Hash password + create credentials row
         user_id = uuid4()
         password_hash = self.pwd_service.hash(password)
-        await self.creds_repo.create(
-            user_id=user_id, email=email, password_hash=password_hash
-        )
+        await self.creds_repo.create(user_id=user_id, email=email, password_hash=password_hash)
 
         # 5. Email verification token
         raw_token = random_token(32)

@@ -8,8 +8,8 @@ same FQDN bump the confidence tier downstream.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, ClassVar
+from datetime import UTC, datetime
+from typing import ClassVar
 
 from osint_common.engines.base import (
     EngineOutput,
@@ -53,7 +53,9 @@ class SubdomainsEngine:
     timeout_seconds: ClassVar[float] = 60.0
 
     async def normalize(
-        self, tool_results: list[ToolResult], target: TargetRef,
+        self,
+        tool_results: list[ToolResult],
+        target: TargetRef,
     ) -> EngineOutput:
         # Dedupe across all tool results. Source attribution: list of tool
         # slugs that reported each subdomain.
@@ -77,7 +79,7 @@ class SubdomainsEngine:
         data = SubdomainsOutput(
             target=target.value,
             subdomains=subdomains,
-            queried_at=datetime.now(timezone.utc),
+            queried_at=datetime.now(UTC),
             tools_used=tools_used,
             total_unique=len(subdomains),
             wildcard_count=wildcard_count,

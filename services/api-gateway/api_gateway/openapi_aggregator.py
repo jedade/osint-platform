@@ -42,7 +42,10 @@ class OpenAPIAggregator:
             return self._cache.document
 
         async with self._lock:
-            if self._cache.document and (time.time() - self._cache.fetched_at) < self.cache_ttl_seconds:
+            if (
+                self._cache.document
+                and (time.time() - self._cache.fetched_at) < self.cache_ttl_seconds
+            ):
                 return self._cache.document
             merged = await self._fetch_and_merge()
             self._cache.document = merged
@@ -68,9 +71,12 @@ class OpenAPIAggregator:
             },
             "servers": [{"url": self.settings.PUBLIC_API_URL}],
             "paths": {},
-            "components": {"schemas": {}, "securitySchemes": {
-                "BearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
-            }},
+            "components": {
+                "schemas": {},
+                "securitySchemes": {
+                    "BearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+                },
+            },
             "tags": [],
         }
         for name, base in backends:
@@ -79,7 +85,7 @@ class OpenAPIAggregator:
                     resp = await client.get(base.rstrip("/") + "/api/openapi.json")
                     resp.raise_for_status()
                     doc = resp.json()
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 logger.warning("openapi_fetch_failed", backend=name, error=str(e))
                 continue
             for path, ops in doc.get("paths", {}).items():
