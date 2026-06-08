@@ -88,6 +88,21 @@ _ENGINE_OUTPUT_WHITELIST: dict[str, set[str]] = {
         "total_unique",
         "wildcard_count",
     },
+    "whois": {
+        "target",
+        "available",
+        "privacy_protected",
+        "registrar",
+        "registrant",
+        "created_at",
+        "expires_at",
+        "updated_at",
+        "nameservers",
+        "status_codes",
+        "queried_at",
+        "source",
+        "notes",
+    },
 }
 
 

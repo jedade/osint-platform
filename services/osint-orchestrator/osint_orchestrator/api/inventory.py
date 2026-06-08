@@ -37,6 +37,7 @@ from osint_orchestrator.dtos.inventory import (
     AssetNsDTO,
     AssetSubdomainDTO,
     AssetTxtDTO,
+    AssetWhoisDTO,
     InventoryDTO,
     TargetAssetsDTO,
 )
@@ -78,6 +79,21 @@ def _to_dto(derived: DerivedAssets) -> TargetAssetsDTO:
             AssetSubdomainDTO(value=s.value, sources=s.sources, wildcard=s.wildcard)
             for s in derived.subdomains
         ],
+        whois=(
+            AssetWhoisDTO(
+                available=derived.whois.available,
+                privacy_protected=derived.whois.privacy_protected,
+                registrar=derived.whois.registrar,
+                registrant=derived.whois.registrant,
+                created_at=derived.whois.created_at,
+                expires_at=derived.whois.expires_at,
+                updated_at=derived.whois.updated_at,
+                nameservers=derived.whois.nameservers,
+                status_codes=derived.whois.status_codes,
+            )
+            if derived.whois is not None
+            else None
+        ),
     )
 
 

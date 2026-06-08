@@ -19,6 +19,7 @@ Everything in the SPA and this file is derived from that.
 |---|---|---|---|
 | `dns` | `cloudflare_doh`, `google_doh` | domain | DNS records (A/AAAA/MX/NS/TXT/CNAME/SOA) via DoH, multi-resolver concordance, TXT parsing (SPF/DKIM/DMARC/MTA-STS) |
 | `subdomains` | `crtsh`, `certspotter`, `wayback`, `alienvault_otx` | domain | Multi-source subdomain enumeration : 2 CT-log operators (Sectigo + SSLMate) + Wayback Machine archive + AlienVault passive-DNS. Concordance ≥ 2 sources = high confidence. |
+| `whois` | `rdap` | domain | Passive registration data via RDAP (the JSON successor to port-43 WHOIS), queried through the registry-agnostic redirector rdap.org : registrar, registrant (if public), creation/expiration/update dates, nameservers, domain status codes. Handles domain-not-found, server-down and privacy-redacted cases as structured "unavailable" results. |
 
 Families declared but engineless (roadmap):
 - `socmint` — public social networks

@@ -21,6 +21,7 @@ import type {
   SubdomainsOutput,
   TargetDTO,
   TxtParsed,
+  WhoisOutput,
 } from "@/types/api";
 
 // Per-engine results page. Today only one engine is rendered specially
@@ -128,6 +129,8 @@ export function EngineResults() {
         <DnsView output={run.normalized_output_json as unknown as DnsOutput} />
       ) : run.engine_slug === "subdomains" && run.normalized_output_json ? (
         <SubdomainsView output={run.normalized_output_json as unknown as SubdomainsOutput} />
+      ) : run.engine_slug === "whois" && run.normalized_output_json ? (
+        <WhoisView output={run.normalized_output_json as unknown as WhoisOutput} />
       ) : (
         <GenericJsonView run={run} />
       )}
@@ -693,6 +696,197 @@ function prettyToolName(slug: string): string {
     case "alienvault_otx": return "AlienVault OTX";
     default: return slug;
   }
+}
+
+// ---- recon.whois specific renderer ----------------------------------------
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
+}
+
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return Math.round((d.getTime() - Date.now()) / 86_400_000);
+}
+
+function WhoisView({ output }: { output: WhoisOutput }) {
+  // "Empty / error" state: the registry returned nothing (domain not found or
+  // RDAP server unreachable). The runner already handles the "loading" and
+  // "failed run" states above; here we cover "ran but no data".
+  if (!output.available) {
+    return (
+      <div
+        className="card"
+        style={{
+          padding: 16,
+          borderLeft: `3px solid ${sevColor("warning")}`,
+          display: "flex",
+          gap: 14,
+          alignItems: "flex-start",
+        }}
+      >
+        <Icon name="alert" size={18} style={{ color: sevColor("warning"), marginTop: 2 }} />
+        <div style={{ flex: 1, fontSize: 13, lineHeight: 1.55 }}>
+          <div style={{ fontWeight: 500, marginBottom: 4 }}>
+            Aucune donnée WHOIS pour <span className="mono">{output.target}</span>
+          </div>
+          <div className="muted">
+            {output.notes.length > 0
+              ? output.notes.join(" · ")
+              : "Le domaine est introuvable au registre, ou le serveur RDAP n'a pas répondu."}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const expiresInDays = daysUntil(output.expires_at);
+  const expirySev =
+    expiresInDays === null ? "info" : expiresInDays < 0 ? "warning" : expiresInDays < 30 ? "warning" : "success";
+
+  return (
+    <>
+      <div
+        className="card"
+        style={{
+          padding: 14,
+          marginBottom: 18,
+          borderLeft: `3px solid ${sevColor(output.privacy_protected ? "warning" : "success")}`,
+          display: "flex",
+          gap: 14,
+          alignItems: "flex-start",
+        }}
+      >
+        <Icon
+          name="check"
+          size={18}
+          style={{ color: sevColor(output.privacy_protected ? "warning" : "success"), marginTop: 2 }}
+        />
+        <div style={{ flex: 1, fontSize: 13, lineHeight: 1.55 }}>
+          <div style={{ fontWeight: 500, marginBottom: 4 }}>
+            Enregistrement trouvé pour <span className="mono">{output.target}</span>
+            {output.registrar && <> · registrar <b>{output.registrar}</b></>}
+          </div>
+          <div className="muted">
+            {output.privacy_protected
+              ? "Le titulaire est masqué (protection de la vie privée / RGPD) — les champs personnels ne sont pas divulgués par le registre."
+              : "Données d'enregistrement publiques récupérées depuis le registre via RDAP (100 % passif)."}
+          </div>
+        </div>
+      </div>
+
+      <div className="stat-grid" style={{ marginBottom: 18 }}>
+        <Stat label="Serveurs de noms" value={String(output.nameservers.length)} />
+        <Stat label="Codes de statut" value={String(output.status_codes.length)} />
+        <Stat
+          label="Expiration"
+          value={expiresInDays === null ? "—" : expiresInDays < 0 ? "expiré" : `${expiresInDays} j`}
+        />
+        <Stat label="Titulaire" value={output.privacy_protected ? "masqué" : output.registrant ? "public" : "—"} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 280px", gap: 14 }}>
+        <Card title="Informations d'enregistrement" subtitle="Source : registre (RDAP)">
+          <table className="tbl">
+            <tbody>
+              <WhoisRow label="Registrar" value={output.registrar} />
+              <WhoisRow
+                label="Titulaire"
+                value={output.registrant}
+                badge={output.privacy_protected ? "masqué (privacy)" : undefined}
+              />
+              <WhoisRow label="Création" value={fmtDate(output.created_at)} />
+              <WhoisRow
+                label="Expiration"
+                value={fmtDate(output.expires_at)}
+                sev={expirySev === "success" ? undefined : expirySev}
+              />
+              <WhoisRow label="Dernière mise à jour" value={fmtDate(output.updated_at)} />
+            </tbody>
+          </table>
+
+          {output.status_codes.length > 0 && (
+            <div style={{ padding: "12px 16px", borderTop: "1px solid var(--border-subtle)" }}>
+              <div
+                className="faint"
+                style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}
+              >
+                Codes de statut du domaine
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {output.status_codes.map((s) => (
+                  <Pill key={s}>{s}</Pill>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <div>
+          <Card title={`Serveurs de noms (${output.nameservers.length})`}>
+            <div style={{ padding: 14 }}>
+              {output.nameservers.length === 0 ? (
+                <div className="faint" style={{ fontSize: 12 }}>aucun</div>
+              ) : (
+                output.nameservers.map((ns) => (
+                  <div
+                    key={ns}
+                    className="mono"
+                    style={{ fontSize: 12, padding: "6px 0", borderBottom: "1px solid var(--border-subtle)" }}
+                  >
+                    {ns}
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+
+          <Card title="Cible" style={{ marginTop: 14 }}>
+            <div style={{ padding: 14, fontSize: 12 }}>
+              <div className="mono" style={{ fontSize: 13, fontWeight: 500 }}>{output.target}</div>
+              <div className="faint" style={{ marginTop: 4 }}>
+                interrogé {new Date(output.queried_at).toLocaleString()}
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {output.notes.length > 0 && (
+        <div className="faint" style={{ fontSize: 11.5, marginTop: 12 }}>
+          {output.notes.join(" · ")}
+        </div>
+      )}
+    </>
+  );
+}
+
+function WhoisRow({
+  label, value, badge, sev,
+}: {
+  label: string;
+  value: string | null;
+  badge?: string;
+  sev?: "warning" | "info";
+}) {
+  return (
+    <tr>
+      <td style={{ width: 200, color: "var(--text-faint)", fontSize: 12 }}>{label}</td>
+      <td>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {sev && <SevDot sev={sev === "warning" ? "warning" : "neutral"} />}
+          <span className="mono" style={{ fontSize: 12, wordBreak: "break-all" }}>
+            {value ?? "—"}
+          </span>
+          {badge && <Pill variant="warning">{badge}</Pill>}
+        </div>
+      </td>
+    </tr>
+  );
 }
 
 // ---- Generic fallback for engines without a dedicated renderer ------------

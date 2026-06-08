@@ -76,6 +76,24 @@ class AssetSubdomain:
 
 
 @dataclass(slots=True)
+class AssetWhois:
+    """Registration (WHOIS/RDAP) facts for the target domain. Single record
+    per target (not a list). Dates are kept as ISO strings (raw from the
+    engine output) so the SPA formats them; ``None`` means "not available"
+    (domain not found, server down, or redacted)."""
+
+    available: bool
+    privacy_protected: bool
+    registrar: str | None = None
+    registrant: str | None = None
+    created_at: str | None = None
+    expires_at: str | None = None
+    updated_at: str | None = None
+    nameservers: list[str] = field(default_factory=list)
+    status_codes: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
 class DerivedAssets:
     target_id: UUID
     target_value: str
@@ -90,6 +108,8 @@ class DerivedAssets:
     aliases: list[AssetAlias] = field(default_factory=list)
     txt_records: list[AssetTxtRecord] = field(default_factory=list)
     subdomains: list[AssetSubdomain] = field(default_factory=list)
+    # Single WHOIS/RDAP record for the target (None until recon.whois runs).
+    whois: AssetWhois | None = None
     # Tracks which engines actually contributed data to this inventory —
     # useful for the SPA to display "Subdomains: not scanned yet" when
     # the subdomains engine never ran.
@@ -190,12 +210,37 @@ def _handle_subdomains(derived: DerivedAssets, output: dict[str, Any]) -> None:
     derived.subdomains.sort(key=lambda s: (s.wildcard, s.value))
 
 
+def _handle_whois(derived: DerivedAssets, output: dict[str, Any]) -> None:
+    """Map a WhoisOutput dict onto DerivedAssets.whois (single record).
+
+    Dates arrive as ISO strings (the engine output is JSON-serialized); we keep
+    them as-is so the SPA formats them. Missing/redacted fields stay ``None``.
+    """
+    nameservers = [
+        ns.strip().lower().rstrip(".")
+        for ns in (output.get("nameservers") or [])
+        if isinstance(ns, str) and ns.strip()
+    ]
+    derived.whois = AssetWhois(
+        available=bool(output.get("available", False)),
+        privacy_protected=bool(output.get("privacy_protected", False)),
+        registrar=output.get("registrar"),
+        registrant=output.get("registrant"),
+        created_at=output.get("created_at"),
+        expires_at=output.get("expires_at"),
+        updated_at=output.get("updated_at"),
+        nameservers=sorted(set(nameservers)),
+        status_codes=[str(s) for s in (output.get("status_codes") or []) if s],
+    )
+
+
 # Engine slug → enricher function. Extending the inventory to a new engine
 # is a one-line registration here + the matching `_handle_<slug>` function
 # above. No other layer (DTO, route, SPA) needs to change.
 _ENGINE_HANDLERS: dict[str, Callable[[DerivedAssets, dict[str, Any]], None]] = {
     "dns": _handle_dns,
     "subdomains": _handle_subdomains,
+    "whois": _handle_whois,
 }
 
 
