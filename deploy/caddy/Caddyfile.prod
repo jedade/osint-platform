@@ -1,0 +1,32 @@
+# Caddyfile de PRODUCTION (VPS).
+#
+# Le frontend est servi par Netlify ; ce Caddy n'expose QUE l'API gateway
+# en HTTPS sur {$API_DOMAIN} (ex: api.mondomaine.com), avec TLS Let's Encrypt
+# automatique. Le SPA Netlify proxifie /api/* vers ce domaine.
+#
+# Variables (depuis .env sur le serveur) :
+#   API_DOMAIN  — domaine public de l'API (ex: api.mondomaine.com)
+#   ACME_EMAIL  — email pour les certificats Let's Encrypt
+
+{
+	email {$ACME_EMAIL}
+	# Décommente pour tester avec le staging Let's Encrypt (évite le rate-limit) :
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Le CORS et l'auth sont gérés par l'api-gateway lui-même.
+	reverse_proxy api-gateway:8000 {
+		header_up X-Forwarded-Proto https
+	}
+}

@@ -15,8 +15,8 @@ members = [
     "services/osint-orchestrator",
 ]
 
-[tool.uv]
-dev-dependencies = [
+[dependency-groups]
+dev = [
     "ruff>=0.6.0",
     "mypy>=1.11",
     "pre-commit>=3.8",

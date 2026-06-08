@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-# osint-platform
-Nouvelle version de RECONIA 
-=======
+
 # OSINT Platform
 
 Security-first OSINT platform — SaaS and self-hosted (open source).
@@ -110,4 +107,3 @@ Some optional commercial-only modules will be licensed separately under a dedica
 
 - See [SECURITY.md](SECURITY.md) for the responsible-disclosure process.
 - Do **not** report security issues via public GitHub issues.
->>>>>>> 2365cee (initialisation du projet)

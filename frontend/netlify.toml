@@ -1,0 +1,46 @@
+# Netlify config pour le SPA OSINTIA.
+# Le build est fait par GitHub Actions (.github/workflows/deploy.yml) qui pousse
+# le dossier dist/ via la CLI Netlify. Ce fichier sert surtout aux redirects +
+# headers appliqués au moment du déploiement.
+#
+# IMPORTANT : le proxy /api/* est réécrit (status 200) → l'API reste "same-origin"
+# pour le navigateur, donc les cookies d'auth restent first-party (pas de
+# SameSite=None cross-site, pas de CORS côté front). Le token __BACKEND_API_URL__
+# est remplacé par la valeur de la variable GitHub BACKEND_API_URL au déploiement.
+
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Proxy de l'API vers le backend (VPS). Réécriture transparente → first-party.
+[[redirects]]
+  from = "/api/*"
+  to = "__BACKEND_API_URL__/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback : toute route inconnue rend index.html (React Router gère côté client).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# En-têtes de sécurité (équivalents à ceux du Caddy edge).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+
+# Assets hashés par Vite → cache long immuable.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

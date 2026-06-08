@@ -41,7 +41,7 @@ MANIFEST
 venv/
 env/
 .python-version
-uv.lock
+# uv.lock DOIT être versionné (builds reproductibles + CI `uv sync --frozen`)
 
 # Tests / coverage
 .pytest_cache/

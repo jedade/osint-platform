@@ -1,0 +1,24 @@
+# Config gitleaks — étend les règles par défaut et exclut les faux positifs
+# connus (fixtures de test, fichiers d'exemple). Repris automatiquement par
+# gitleaks-action en CI et par le hook pre-commit.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures de test et placeholders d'exemple (non-secrets)"
+
+# Fichiers entièrement exclus : templates et fixtures de test.
+paths = [
+  '''.*\.example$''',
+  '''\.env\.example''',
+  '''frontend/\.env\.example''',
+  '''tests/e2e-playwright/tests/helpers\.ts''',
+]
+
+# Valeurs littérales de test/placeholder, où qu'elles apparaissent.
+regexes = [
+  '''c0rrect-horse-battery-staple-9''',
+  '''change-me-dev-only''',
+  '''replace-with-[0-9a-z-]+''',
+]
